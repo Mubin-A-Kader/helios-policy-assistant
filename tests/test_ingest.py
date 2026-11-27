@@ -41,6 +41,15 @@ def test_reingest_is_idempotent(db, pdfs):
     assert _count(db) == before
 
 
+def test_pipeline_version_bump_reindexes(db, pdfs, monkeypatch):
+    from policyassist.ingest import pipeline
+
+    ingest(pdfs, db, FakeEmbedder(), ACL)
+    monkeypatch.setattr(pipeline, "PIPELINE_VERSION", "test-bump")
+    stats = ingest(pdfs, db, FakeEmbedder(), ACL)
+    assert stats.skipped == 0 and stats.added > 0
+
+
 def test_changed_file_replaces_chunks(db, pdfs, tmp_path):
     ingest(pdfs, db, FakeEmbedder(), ACL)
     old = _count(db, "leave-policy")
@@ -50,6 +59,50 @@ def test_changed_file_replaces_chunks(db, pdfs, tmp_path):
     assert stats.deleted == old and stats.skipped == 1
     text = " ".join(r[0] for r in db.execute("SELECT text FROM chunks WHERE doc_id = 'leave-policy'"))
     assert "Salary Bands" in text and "Annual Leave" not in text
+
+
+def test_acl_change_updates_groups_without_file_change(db, pdfs):
+    ingest(pdfs, db, FakeEmbedder(), ACL)
+    tightened = {**ACL, "leave-policy": ["managers"]}
+    stats = ingest(pdfs, db, FakeEmbedder(), tightened)
+    groups = db.execute("SELECT DISTINCT groups FROM chunks WHERE doc_id = 'leave-policy'").fetchall()
+    assert groups == [(["managers"],)]
+    assert stats.skipped == 1  # only the untouched manager doc is skipped
+
+
+@pytest.mark.parametrize("bad", ["all", [], [""], [1]])
+def test_malformed_acl_value_rejected(db, pdfs, bad):
+    with pytest.raises(MissingACLError):
+        ingest(pdfs[:1], db, FakeEmbedder(), {"leave-policy": bad})
+
+
+def test_duplicate_doc_ids_rejected(db, pdfs, tmp_path):
+    md = tmp_path / "md"
+    md.mkdir()
+    (md / "leave-policy.md").write_text("# Leave\n\n## Annual\n\nSome text here.\n")
+    with pytest.raises(ValueError, match="leave-policy"):
+        ingest([pdfs[0], md / "leave-policy.md"], db, FakeEmbedder(), ACL)
+    assert _count(db) == 0
+
+
+def test_doc_with_no_text_reported_as_empty(db, tmp_path):
+    blank = tmp_path / "blank.md"
+    blank.write_text("# Blank\n")
+    stats = ingest([blank], db, FakeEmbedder(), {"blank": ["all"]})
+    assert stats.empty == ["blank"] and stats.added == 0
+
+
+def test_prune_removes_docs_no_longer_present(db, pdfs):
+    ingest(pdfs, db, FakeEmbedder(), ACL)
+    stats = ingest(pdfs[:1], db, FakeEmbedder(), ACL, prune=True)
+    assert _count(db, "manager-compensation-guidelines") == 0
+    assert stats.pruned == ["manager-compensation-guidelines"]
+
+
+def test_no_prune_by_default(db, pdfs):
+    ingest(pdfs, db, FakeEmbedder(), ACL)
+    ingest(pdfs[:1], db, FakeEmbedder(), ACL)
+    assert _count(db, "manager-compensation-guidelines") > 0
 
 
 def test_doc_missing_from_acl_fails_closed(db, pdfs):

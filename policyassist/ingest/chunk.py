@@ -39,11 +39,7 @@ def chunk_sections(
     chunks: list[Chunk] = []
     for sec in sections:
         words = sec.text.split()
-        starts = range(0, max(len(words) - overlap_words, 1), step)
-        for start in starts:
-            window = words[start : start + max_words]
-            if not window:
-                continue
+        for window in _windows(words, max_words, overlap_words, step):
             chunks.append(
                 Chunk(
                     id=f"{sec.doc_id}:{len(chunks)}",
@@ -56,3 +52,19 @@ def chunk_sections(
                 )
             )
     return chunks
+
+
+def _windows(words: list[str], max_words: int, overlap_words: int, step: int):
+    """Yield overlapping word windows covering every word.
+
+    If what's left fits within one window plus the overlap, it becomes the last
+    chunk (slightly over size) instead of a tiny tail that mostly repeats the
+    previous chunk.
+    """
+    start = 0
+    while start < len(words):
+        if len(words) - start <= max_words + overlap_words:
+            yield words[start:]
+            return
+        yield words[start : start + max_words]
+        start += step

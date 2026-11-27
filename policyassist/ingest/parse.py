@@ -17,29 +17,41 @@ class Section:
     text: str
 
 
-def is_heading(line: str, next_line: str) -> bool:
+SENTENCE_END = (".", ":", "?", "!")
+
+
+def is_heading(line: str, next_line: str, prev_line: str = "") -> bool:
     """Guess whether a PDF text line is a section heading.
 
-    PDF extraction drops formatting, so we rely on shape: headings are short,
-    start with a capital, don't end like a sentence, and are followed by a
-    longer body line. Measured 53/53 correct on the bundled corpus; real-world
-    PDFs with numbered or long headings would need font-size detection.
+    PDF extraction drops formatting, so we rely on shape: a heading is short,
+    starts with a capital, doesn't end like a sentence, sits after a finished
+    sentence (or at the start), and is followed by a longer line that starts a
+    new sentence. tests/test_chunk.py checks this against every Markdown source.
+    Real-world PDFs with numbered or long headings would need font-size detection.
     """
     words = line.split()
+    prev = prev_line.rstrip()
     return (
         0 < len(words) <= MAX_HEADING_WORDS
         and line[0].isupper()
-        and not line.rstrip().endswith((".", ":", ",", ";"))
+        and not line.rstrip().endswith((*SENTENCE_END, ",", ";"))
+        and (not prev or prev.endswith(SENTENCE_END))  # not a wrapped line mid-paragraph
+        and next_line[:1].isupper()  # body after a heading starts a sentence
         and len(next_line.split()) > len(words)
     )
 
 
 def _join_lines(lines: list[str]) -> str:
-    """Re-join lines that PDF extraction wrapped mid-sentence."""
+    """Re-join lines that PDF extraction wrapped mid-sentence.
+
+    A line ending in "-" is joined without a space but the hyphen is kept:
+    in policy text a break at "-" is almost always a compound ("Carried-over"),
+    and dropping it would change the terms keyword search matches on.
+    """
     out = ""
     for line in lines:
-        if out.endswith("-") and line[:1].islower():
-            out = out[:-1] + line  # de-hyphenate "manage-\nment"
+        if out.endswith("-"):
+            out += line
         else:
             out = f"{out} {line}" if out else line
     return out
@@ -59,7 +71,8 @@ def _parse_pdf(path: Path) -> list[Section]:
 
     for i, line in enumerate(body):
         nxt = body[i + 1] if i + 1 < len(body) else ""
-        if is_heading(line, nxt):
+        prev = body[i - 1] if i > 0 else ""
+        if is_heading(line, nxt, prev):
             if buf:
                 sections.append(Section(doc_id, title, heading, _join_lines(buf)))
             heading, buf = line, []
