@@ -79,6 +79,8 @@ def run_config(name: str, limit: int | None = None) -> dict:
             "latency_ms": round(latency_ms, 1),
             "cost_usd": ans.usage.cost_usd if ans.usage else 0.0,
             "model": ans.model,
+            "input_tokens": ans.usage.input_tokens if ans.usage else 0,
+            "output_tokens": ans.usage.output_tokens if ans.usage else 0,
             "top_score": round(res.hits[0].score, 3) if res.hits else None,
             "_context": "\n\n".join(h.text for h in res.hits),
         })
@@ -108,16 +110,17 @@ def _judge(rows: list[dict], llm, model: str) -> None:
 
     def grade(r):
         if r["abstained"]:
-            r.update(faithful=None, correct=int(r["should_abstain"]), judge_reason="abstained")
+            r.update(faithful=None, correct=int(r["should_abstain"]), judge_reason="abstained", judge_cost_usd=0.0)
             return
         if r["should_abstain"]:
             # answered something it should have refused; still check it isn't invented
             j = judge_answer(r["question"], "", r["_context"], r["answer"], llm, model)
             r.update(faithful=j.faithful, correct=0, judge_reason="answered but should abstain; " + j.reason,
-                     judge_error=j.error)
+                     judge_error=j.error, judge_cost_usd=j.cost_usd)
             return
         j = judge_answer(r["question"], r["reference"], r["_context"], r["answer"], llm, model)
-        r.update(faithful=j.faithful, correct=j.correct, judge_reason=j.reason, judge_error=j.error)
+        r.update(faithful=j.faithful, correct=j.correct, judge_reason=j.reason, judge_error=j.error,
+                 judge_cost_usd=j.cost_usd)
 
     with ThreadPoolExecutor(max_workers=8) as pool:
         list(pool.map(grade, rows))
@@ -149,6 +152,9 @@ def _summarise(name: str, rows: list[dict], settings) -> dict:
         "p95_latency_ms": round(percentile(latencies, 95)),
         "cost_per_1k_usd": round(sum(r["cost_usd"] for r in rows) / len(rows) * 1000, 2),
         "judge_errors": sum(bool(r.get("judge_error")) for r in rows),
+        "avg_input_tokens": round(mean([r["input_tokens"] for r in rows if r["input_tokens"]])),
+        "avg_output_tokens": round(mean([r["output_tokens"] for r in rows if r["output_tokens"]])),
+        "eval_run_cost_usd": round(sum(r["cost_usd"] + r.get("judge_cost_usd", 0.0) for r in rows), 4),
         "llm_model": settings.llm_model,
         "judge_model": settings.judge_model,
     }
