@@ -58,8 +58,14 @@ if docs:
     left, right = st.columns(2)
     if left.button("Save access (applies instantly)"):
         r = call("PATCH", f"/admin/documents/{doc_id}", admin, json={"groups": new_groups})
-        st.success("Saved.") if r.status_code == 200 else st.error(error_text(r))
+        if r.status_code == 200:
+            st.success("Saved.")
+        else:
+            st.error(error_text(r))
     sure = right.checkbox(f"Yes, delete '{doc_id}'")
     if right.button("Delete", disabled=not sure):
         r = call("DELETE", f"/admin/documents/{doc_id}", admin)
-        st.success("Deleted.") if r.status_code == 204 else st.error(error_text(r))
+        if r.status_code == 204:
+            st.success("Deleted.")
+        else:
+            st.error(error_text(r))
