@@ -10,6 +10,7 @@ dependencies = [
     "psycopg[binary]>=3.2",
     "pgvector>=0.3",
     "sentence-transformers>=3.3",
+    "torch>=2.4",
     "litellm>=1.55",
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
@@ -22,6 +23,16 @@ dependencies = [
 
 [dependency-groups]
 dev = ["pytest>=8.3"]
+
+# CPU-only PyTorch on Linux (CI, servers): avoids pulling multi-GB CUDA wheels.
+# macOS and Windows keep the normal PyPI wheels.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
 
 [build-system]
 requires = ["hatchling"]

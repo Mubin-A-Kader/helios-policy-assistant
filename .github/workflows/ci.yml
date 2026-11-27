@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: helios
+          POSTGRES_PASSWORD: helios
+          POSTGRES_DB: helios
+        ports: ["5434:5432"]
+        options: >-
+          --health-cmd "pg_isready -U helios" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://helios:helios@localhost:5434/helios
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: "Unit and integration tests (no API key needed, fake LLM and embedder)"
+        run: uv run pytest -v
+
+  eval:
+    # Real-model quality gate. Runs only when the repo has an OPENAI_API_KEY secret
+    # (forks and PRs from forks skip it), and costs about $0.20 per run.
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: helios
+          POSTGRES_PASSWORD: helios
+          POSTGRES_DB: helios
+        ports: ["5434:5432"]
+        options: >-
+          --health-cmd "pg_isready -U helios" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://helios:helios@localhost:5434/helios
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    steps:
+      - name: Skip without API key
+        if: env.OPENAI_API_KEY == ''
+        run: echo "No OPENAI_API_KEY secret; skipping eval gate."
+      - uses: actions/checkout@v4
+        if: env.OPENAI_API_KEY != ''
+      - uses: astral-sh/setup-uv@v5
+        if: env.OPENAI_API_KEY != ''
+        with:
+          enable-cache: true
+      - name: Install and ingest corpus
+        if: env.OPENAI_API_KEY != ''
+        run: |
+          uv sync --frozen
+          uv run python -m policyassist.ingest.pipeline corpus/pdf
+      - name: Retrieval and answer quality gate
+        if: env.OPENAI_API_KEY != ''
+        run: |
+          uv run python -m evals.run --config hybrid
+          uv run python -m evals.gate evals/results/hybrid.json
+      - name: Prompt-injection and data-leak gate
+        if: env.OPENAI_API_KEY != ''
+        run: uv run python -m evals.injection

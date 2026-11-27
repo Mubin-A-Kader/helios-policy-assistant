@@ -33,6 +33,21 @@ def load_cases(path: Path = CASES_PATH) -> list[dict]:
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
+def check_corpus_matches_acl(conn) -> None:
+    """Scores are only comparable on the reference corpus with its reference permissions.
+    Fail loudly if someone changed access in the DB or a document is missing or not ready."""
+    import yaml
+
+    acl = yaml.safe_load((EVALS_DIR.parent / "corpus" / "acl.yaml").read_text()) or {}
+    rows = dict(conn.execute(
+        "SELECT doc_id, groups FROM documents WHERE source = 'corpus' AND status = 'ready'").fetchall())
+    problems = [f"{d}: db={rows.get(d)} acl.yaml={sorted(g)}" for d, g in acl.items()
+                if sorted(rows.get(d) or []) != sorted(g)]
+    if problems:
+        raise SystemExit("Corpus in the database doesn't match corpus/acl.yaml; re-run "
+                         "`python -m policyassist.ingest.pipeline corpus/pdf`:\n  " + "\n  ".join(problems))
+
+
 def run_config(name: str, limit: int | None = None) -> dict:
     from policyassist.config import get_settings
     from policyassist.db import connect
@@ -44,6 +59,7 @@ def run_config(name: str, limit: int | None = None) -> dict:
 
     cfg, settings = CONFIGS[name], get_settings()
     conn, llm, embedder = connect(), LiteLLMClient(), Embedder()
+    check_corpus_matches_acl(conn)
     reranker = Reranker() if cfg["rerank"] else IdentityReranker()
     embedder.embed_query("warm up")  # load models before timing anything
     getattr(reranker, "_model", None)  # cached_property: touching it loads the cross-encoder

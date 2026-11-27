@@ -117,6 +117,9 @@ def test_corpus_docs_protected_and_uploads_survive_corpus_prune(admin_env, tmp_p
     pdfs = sorted((tmp_path / "pdf").glob("*.pdf"))
     ingest(pdfs, db, FakeEmbedder(), build_corpus.load_acl())
     assert _upload(client, name="leave-policy.md").status_code == 409  # can't shadow a corpus policy
+    assert client.patch("/admin/documents/leave-policy", json={"groups": ["hr"]}, headers=ADMIN).status_code == 409
+    assert client.delete("/admin/documents/leave-policy", headers=ADMIN).status_code == 409
+    assert _doc(client, "leave-policy")["groups"] == ["all"]
 
     _upload(client)
     stats = ingest(pdfs, db, FakeEmbedder(), build_corpus.load_acl(), prune=True)  # CLI re-run

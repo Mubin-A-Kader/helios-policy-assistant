@@ -130,13 +130,17 @@ class GroupsUpdate(BaseModel):
 
 @router.patch("/documents/{doc_id}")
 def update_groups(doc_id: str, body: GroupsUpdate, conn: psycopg.Connection = Depends(get_conn)) -> dict:
-    """Takes effect on the very next search: retrieval reads groups from this row."""
-    row = conn.execute(
-        "UPDATE documents SET groups = %s, updated_at = now() WHERE doc_id = %s RETURNING doc_id",
-        (body.groups, doc_id),
-    ).fetchone()
+    """Takes effect on the very next search: retrieval reads groups from this row.
+
+    Corpus documents take their access from corpus/acl.yaml; an edit here would be
+    silently reverted by the next ingest, so it is refused instead.
+    """
+    row = conn.execute("SELECT source FROM documents WHERE doc_id = %s", (doc_id,)).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail="No such document")
+    if row[0] != "upload":
+        raise HTTPException(status_code=409, detail="Managed by corpus/acl.yaml; change access there and re-ingest")
+    conn.execute("UPDATE documents SET groups = %s, updated_at = now() WHERE doc_id = %s", (body.groups, doc_id))
     return {"doc_id": doc_id, "groups": body.groups}
 
 
@@ -146,9 +150,11 @@ def delete_document(
     services: Services = Depends(get_services),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> None:
-    row = conn.execute("DELETE FROM documents WHERE doc_id = %s RETURNING source", (doc_id,)).fetchone()
+    row = conn.execute("SELECT source FROM documents WHERE doc_id = %s", (doc_id,)).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail="No such document")
-    if row[0] == "upload":
-        for f in Path(services.settings.storage_dir).glob(f"{sanitise_doc_id(doc_id)}.*"):
-            f.unlink()
+    if row[0] != "upload":
+        raise HTTPException(status_code=409, detail="Managed by corpus/; remove the file there and re-ingest")
+    conn.execute("DELETE FROM documents WHERE doc_id = %s", (doc_id,))
+    for f in Path(services.settings.storage_dir).glob(f"{sanitise_doc_id(doc_id)}.*"):
+        f.unlink()

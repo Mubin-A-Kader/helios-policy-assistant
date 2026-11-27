@@ -50,7 +50,9 @@ st.dataframe(table, hide_index=True, width="stretch")
 
 if docs:
     st.subheader("Change access or remove")
-    ids = [d["doc_id"] for d in docs]
+    ids = [d["doc_id"] for d in docs if d["source"] == "upload"]
+    st.caption("Corpus documents are managed in corpus/acl.yaml and the corpus folder; only uploads can be edited here.")
+if docs and ids:
     doc_id = st.selectbox("Document", ids)
     current = next(d for d in docs if d["doc_id"] == doc_id)
     new_groups = st.multiselect("Groups", sorted(set(known_groups) | set(current["groups"])),
