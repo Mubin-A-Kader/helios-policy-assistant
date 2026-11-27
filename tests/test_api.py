@@ -75,7 +75,7 @@ def test_chat_writes_trace_line(env):
     assert len(lines) == 1
     t = lines[0]
     assert "jane@helios.com" not in json.dumps(t) and "[EMAIL]" in t["question"]
-    assert t["route"] == "ask" and t["prompt_version"] == "answer_v1"
+    assert t["route"] == "ask" and t["prompt_version"] == "answer_v2"
     assert [s["name"] for s in t["spans"]] == ["route", "rag"] and "total_cost_usd" in t
 
 

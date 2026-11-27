@@ -9,12 +9,14 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from policyassist.generation.guards import leaks_instructions, unapproved_links
 from policyassist.llm import LLMClient, LLMResult
 from policyassist.retrieval.search import Hit
 
 PROMPTS_DIR = Path(__file__).with_name("prompts")
-DEFAULT_PROMPT = "answer_v1"
+DEFAULT_PROMPT = "answer_v2"
 NOT_FOUND = "I couldn't find this in the policies."
+BLOCKED = "I can't share that answer because it failed a safety check. Please contact the People Team."
 # any opening or closing source tag, whatever the case or spacing: <source, </SOURCE >, < / Source
 _SOURCE_TAG = re.compile(r"<\s*(/?)\s*source", re.IGNORECASE)
 
@@ -59,8 +61,8 @@ def _format_sources(hits: list[Hit]) -> str:
     return "\n\n".join(blocks)
 
 
-def _abstain(prompt_version: str, model: str, usage: LLMResult | None = None) -> Answer:
-    return Answer(answer=NOT_FOUND, citations=[], abstain=True,
+def _abstain(prompt_version: str, model: str, usage: LLMResult | None = None, text: str = NOT_FOUND) -> Answer:
+    return Answer(answer=text, citations=[], abstain=True,
                   prompt_version=prompt_version, model=model, usage=usage)
 
 
@@ -96,6 +98,10 @@ def generate_answer(
     cited = [by_label[c] for c in dict.fromkeys(reply.citations) if c in by_label]
     if not cited:
         return _abstain(version, model, result)  # an uncited answer is an unverifiable answer
+
+    # output guards run in code: a poisoned source can't argue its way past them
+    if unapproved_links(reply.answer) or leaks_instructions(reply.answer, prompt["system"]):
+        return _abstain(version, model, result, text=BLOCKED)
 
     return Answer(
         answer=reply.answer.strip(),
