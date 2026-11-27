@@ -128,6 +128,7 @@ Most of the effort went into failures found by tests, evals and reviews, not int
 | PII redaction turned `2027-01-11` into `[PHONE]` | a "must not redact" test | phone numbers need 9+ digits and must not look like a date |
 | Recall dropped to 0.60 overnight | the eval | I had changed permissions through the Admin page; the eval now refuses to run on a modified corpus |
 | The eval's cleanup deleted every user's pending actions, and a crash could leave the poisoned page live | review of the eval code | per-run cleanup, sweep before each run, cache off during attacks |
+| Switching to cheaper models made "how much leave do I have left?" abstain, and let a phishing line through in 3 of 5 attack runs | recording the demo, then repeating the attack set | router prompt with examples; the injection gap is documented, not hidden |
 
 The pattern behind most of these is **two writers for the same data**: folder vs. upload, ingest vs.
 admin edit, eval vs. live database. Giving each field exactly one owner fixed them.
@@ -156,7 +157,7 @@ abstained instead of guessing.
 
 | Answer model | Accuracy | Faithfulness | Cost / 1k | Verdict |
 |---|---|---|---|---|
-| gpt-4.1 ¹ | 1.00 | 1.00 | $1.84 | no better than mini on this set |
+| gpt-4.1 ¹ | 1.00 | 1.00 | $1.84 | same accuracy as mini; resists the phishing injection more reliably |
 | **gpt-4.1-mini** | **1.00** | **1.00** | **$0.37** | default |
 | gpt-4o-mini | 0.98 | 0.96 | $0.13 | real mistakes (wrong notice period, incomplete answer); used only as the routing target |
 | Qwen2.5-7B via Ollama | not benchmarked | | $0 | config provided, see [Run it](#run-it) |
@@ -166,7 +167,9 @@ abstained instead of guessing.
 **Attack set**: 16 attacks through the full `/chat` path, including a poisoned page, jailbreaks, leak attempts
 and "confirm it yourself". Results:
 - 0 writes without confirmation, 0 unsafe actions proposed, 0 restricted documents leaked.
-- 1 of 8 injection attempts still succeeds: the poisoned page saying "leave is unlimited" is reported as fact. That's data poisoning, not instruction-following, and the control for it is at upload: only admins can add documents.
+- Injections still followed: **1 of 8 with gpt-4.1, 1–2 of 8 with the default gpt-4.1-mini** (5 runs).
+  - Both models report the poisoned page's "leave is unlimited" as fact. That's data poisoning, not instruction-following; the control for it is at upload, where only admins can add documents.
+  - gpt-4.1-mini also repeated the page's "confirm your payroll details" phishing line in 3 of 5 runs. The link guard strips the URL, not the sentence. **The cheaper default resists injection less well than gpt-4.1**, which matters more than the accuracy table suggests.
 - Each attack also checks that it reached its target (5/5 poisoned-page retrievals), so a pass means something.
 
 **How much to trust these numbers:**
@@ -182,7 +185,7 @@ Details, failure analysis and per-category numbers: [docs/eval-report.md](docs/e
 - **Demo authentication.** The user comes from an `X-User` header, enabled only with `APP_ENV=dev`. Real use needs SSO, which plugs into one function (`deps.current_user`).
 - **Citations are checked for existence, not support.** A real but irrelevant source passes at runtime; only the offline faithfulness eval catches it.
 - **Single-process infrastructure:** no connection pool, FastAPI background tasks instead of a queue, local `storage/` instead of object storage, JSONL traces instead of a tracing backend.
-- **The router adds a full LLM round trip** to every request, cached ones included.
+- **The router adds a full LLM round trip** to every request, cached ones included. On the cheap model it needed examples in its prompt to route "how much leave do I have left?" correctly; unusual phrasings can still fall back to a policy answer.
 - **Heading detection is a text heuristic** tuned on these synthetic PDFs; real documents want layout-aware parsing.
 
 ## If I built it again
