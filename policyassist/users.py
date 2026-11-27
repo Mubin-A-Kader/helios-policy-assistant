@@ -29,3 +29,13 @@ def load_users(path: Path = USERS_PATH) -> dict[str, User]:
 
 def get_user(user_id: str) -> User | None:
     return load_users().get(user_id)
+
+
+def seed_balances(conn) -> None:
+    """Load demo leave balances into the database. Existing balances are kept,
+    so restarting the app never resets days that were already taken."""
+    with conn.cursor() as cur:
+        cur.executemany(
+            "INSERT INTO leave_balances (user_id, days) VALUES (%s, %s) ON CONFLICT (user_id) DO NOTHING",
+            [(u.user_id, u.leave_days) for u in load_users().values()],
+        )
