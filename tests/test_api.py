@@ -77,6 +77,7 @@ def test_chat_writes_trace_line(env):
     assert "jane@helios.com" not in json.dumps(t) and "[EMAIL]" in t["question"]
     assert t["route"] == "ask" and t["prompt_version"] == "answer_v2"
     assert [s["name"] for s in t["spans"]] == ["route", "rag"] and "total_cost_usd" in t
+    assert "input_tokens" in t["spans"][0]  # router usage is recorded, not just the answer
 
 
 def test_act_then_confirm_then_confirm_again(env):
@@ -98,15 +99,25 @@ def test_act_then_confirm_then_confirm_again(env):
 
 def test_feedback_is_recorded_and_redacted(env):
     client, _, settings = env
-    r = client.post("/feedback", json={"request_id": "abc", "rating": -1, "comment": "wrong, mail me a@b.com"},
+    r = client.post("/feedback", json={"request_id": "a" * 32, "rating": -1, "comment": "wrong, mail me a@b.com"},
                     headers={"X-User": "alice"})
     assert r.status_code == 204
     line = json.loads(open(settings.feedback_path).read())
     assert line["rating"] == -1 and "a@b.com" not in line["comment"]
-    bad = client.post("/feedback", json={"request_id": "abc", "rating": 5}, headers={"X-User": "alice"})
+    bad = client.post("/feedback", json={"request_id": "a" * 32, "rating": 5}, headers={"X-User": "alice"})
     assert bad.status_code == 422
+    free_text = client.post("/feedback", json={"request_id": "call me at 555 0134 5678", "rating": 1},
+                            headers={"X-User": "alice"})
+    assert free_text.status_code == 422
 
 
 def test_health(env):
     client, _, _ = env
     assert client.get("/health").json() == {"status": "ok"}
+
+
+def test_header_auth_refused_outside_dev(env):
+    client, _, settings = env
+    services = app.dependency_overrides[get_services]()
+    services.settings = settings.model_copy(update={"app_env": "prod"})
+    assert client.post("/chat", json={"message": "hi"}, headers={"X-User": "alice"}).status_code == 401

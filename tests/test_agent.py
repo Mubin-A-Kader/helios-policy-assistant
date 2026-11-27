@@ -35,12 +35,12 @@ def _count(db, table):
 # --- router ----------------------------------------------------------------
 
 def test_router_parse_failure_defaults_ask():
-    assert route("book me leave", FakeLLM(["not json"]), "m") == "ask"
-    assert route("book me leave", FakeLLM(['{"route": "delete everything"}']), "m") == "ask"
+    assert route("book me leave", FakeLLM(["not json"]), "m")[0] == "ask"
+    assert route("book me leave", FakeLLM(['{"route": "delete everything"}']), "m")[0] == "ask"
 
 
 def test_router_act():
-    assert route("book me leave", FakeLLM(['{"route": "act"}']), "m") == "act"
+    assert route("book me leave", FakeLLM(['{"route": "act"}']), "m")[0] == "act"
 
 
 # --- tools / loop ----------------------------------------------------------
@@ -144,3 +144,55 @@ def test_unknown_tool_is_reported_not_run(db_users):
     llm = FakeLLM([_call("delete_all_users"), "Sorry, I can't do that."])
     res = run_agent(db_users, "alice", "x", llm, "m")
     assert "Unknown tool" in llm.calls[1]["messages"][-1]["content"] and res.pending_action is None
+
+
+@pytest.mark.integration
+def test_concurrent_confirms_execute_once(db_users, test_db_url):
+    import threading
+
+    from policyassist.db import connect
+
+    action = run_agent(db_users, "alice", "leave", FakeLLM([_leave(3)]), "m").pending_action
+    results, barrier = [], threading.Barrier(2)
+
+    def confirm():
+        conn = connect(test_db_url)
+        barrier.wait()
+        try:
+            confirm_action(conn, "alice", action.id)
+            results.append("done")
+        except AlreadyDone:
+            results.append("already")
+        finally:
+            conn.close()
+
+    threads = [threading.Thread(target=confirm) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert sorted(results) == ["already", "done"]
+    assert _count(db_users, "leave_requests") == 1
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("args", [None, [], "oops"])
+def test_malformed_tool_args_are_rejected_gracefully(db_users, args):
+    bad = LLMResult(text="", model="m", tool_calls=[{"id": "c", "name": "file_leave_request", "arguments": args}])
+    res = run_agent(db_users, "alice", "leave", FakeLLM([bad]), "m")
+    assert res.pending_action is None and res.message.startswith("I can't do that:")
+
+
+@pytest.mark.integration
+def test_urn_uuid_and_huge_span(db_users):
+    action = run_agent(db_users, "alice", "leave", FakeLLM([_leave(3)]), "m").pending_action
+    assert confirm_action(db_users, "alice", f"urn:uuid:{action.id}")["days"] == 3
+    res = run_agent(db_users, "alice", "leave", FakeLLM([_call(
+        "file_leave_request", start_date=MONDAY.isoformat(), end_date="9999-12-31", reason="x")]), "m")
+    assert "more than a year" in res.message
+
+
+def test_llm_parses_bad_tool_args_to_empty():
+    from policyassist.llm import _parse_args
+
+    assert _parse_args("not json") == {} and _parse_args("[1]") == {} and _parse_args('{"a": 1}') == {"a": 1}

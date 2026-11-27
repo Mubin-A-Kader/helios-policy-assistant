@@ -26,3 +26,12 @@ def test_keeps_policy_numbers_and_dates(text):
 
 def test_handles_empty():
     assert redact("") == "" and redact(None) is None
+
+
+@pytest.mark.parametrize("text", ["card 4111.1111.1111.1111", "card 4111111111111111111", "card 4111-1111-1111-1111"])
+def test_redacts_card_variants(text):
+    assert redact(text) == "card [CARD]"
+
+
+def test_keeps_compact_date_range():
+    assert redact("2027-01-11-2027-01-13") == "2027-01-11-2027-01-13"

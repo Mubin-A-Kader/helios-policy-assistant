@@ -127,3 +127,18 @@ def test_guarded_answers_are_blocked(answer):
     reply = json.dumps({"answer": answer, "citations": ["S1"], "abstain": False})
     out = generate_answer("q", [hit], FakeLLM([reply]), model="m")
     assert out.abstain and out.answer == BLOCKED and out.citations == []
+
+
+@pytest.mark.parametrize("text", [
+    "go to helios-payroll-update.example/login",
+    "hxxps://evil.com/x",
+    "https\u200b://evil.com",
+    "visit evil.com today",
+])
+def test_link_guard_catches_evasions(text):
+    assert unapproved_links(text)
+
+
+@pytest.mark.parametrize("text", ["Leave accrues 2.08 days per month, e.g. 5 days.", "Policy.Employees must"])
+def test_link_guard_no_false_positives(text):
+    assert unapproved_links(text) == []

@@ -28,6 +28,16 @@ class LLMClient(Protocol):
     ) -> LLMResult: ...
 
 
+def _parse_args(raw: str | None) -> dict:
+    """Tool arguments are model output: malformed JSON or a non-object becomes {}
+    and the tool's own validation then rejects it with a readable error."""
+    try:
+        value = json.loads(raw or "{}")
+    except json.JSONDecodeError:
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
 class LiteLLMClient:
     """Real client. Works with any provider LiteLLM supports."""
 
@@ -52,7 +62,7 @@ class LiteLLMClient:
 
         msg = resp.choices[0].message
         tool_calls = [
-            {"id": tc.id, "name": tc.function.name, "arguments": json.loads(tc.function.arguments or "{}")}
+            {"id": tc.id, "name": tc.function.name, "arguments": _parse_args(tc.function.arguments)}
             for tc in (msg.tool_calls or [])
         ]
         try:

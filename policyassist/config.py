@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     route_threshold: float = 4.0
     trace_path: str = "traces/traces.jsonl"
     feedback_path: str = "traces/feedback.jsonl"
+    cache_enabled: bool = True
+    # X-User header auth is a demo stand-in; refuse it anywhere but local dev
+    app_env: str = "dev"
 
 
 @lru_cache

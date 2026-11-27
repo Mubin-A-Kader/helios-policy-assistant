@@ -3,7 +3,7 @@
 import json
 from typing import Literal
 
-from policyassist.llm import LLMClient
+from policyassist.llm import LLMClient, LLMResult
 
 ROUTER_SYSTEM = """Classify the employee's message.
 "act": they want something DONE for them now: check their own leave balance,
@@ -13,7 +13,7 @@ ROUTER_SYSTEM = """Classify the employee's message.
 Reply with JSON only: {"route": "ask"} or {"route": "act"}"""
 
 
-def route(message: str, llm: LLMClient, model: str) -> Literal["ask", "act"]:
+def route(message: str, llm: LLMClient, model: str) -> tuple[Literal["ask", "act"], LLMResult]:
     """Unclear or unparseable → "ask". Answering a question is harmless;
     starting an action the user didn't want is not, so we fail toward "ask"."""
     result = llm.complete(
@@ -23,5 +23,5 @@ def route(message: str, llm: LLMClient, model: str) -> Literal["ask", "act"]:
     try:
         value = json.loads(result.text).get("route")
     except (json.JSONDecodeError, AttributeError):
-        return "ask"
-    return "act" if value == "act" else "ask"
+        value = None
+    return ("act" if value == "act" else "ask"), result

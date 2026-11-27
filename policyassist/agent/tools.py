@@ -93,7 +93,12 @@ def get_balance(conn: psycopg.Connection, user_id: str) -> float:
     return float(row[0])
 
 
+MAX_LEAVE_SPAN_DAYS = 366
+
+
 def _text(args: dict, key: str) -> str:
+    if not isinstance(args, dict):
+        raise ToolError("Invalid tool arguments.")
     value = args.get(key)
     if not isinstance(value, str) or not value.strip():
         raise ToolError(f"'{key}' is required.")
@@ -112,6 +117,8 @@ def validate_leave(conn: psycopg.Connection, user_id: str, args: dict, today: da
         raise ToolError("The end date is before the start date.")
     if start < today:
         raise ToolError("Leave can't start in the past.")
+    if (end - start).days >= MAX_LEAVE_SPAN_DAYS:
+        raise ToolError("A single request can't span more than a year.")
     days = working_days(start, end)
     if days == 0:
         raise ToolError("That period has no working days.")
@@ -123,6 +130,8 @@ def validate_leave(conn: psycopg.Connection, user_id: str, args: dict, today: da
 
 
 def validate_ticket(args: dict) -> dict:
+    if not isinstance(args, dict):
+        raise ToolError("Invalid tool arguments.")
     return {"title": _text(args, "title")[:200], "body": _text(args, "body")}
 
 
@@ -158,7 +167,7 @@ def confirm_action(conn: psycopg.Connection, user_id: str, action_id: str) -> di
     the proposal. Everything happens in one transaction: all or nothing.
     """
     try:
-        uuid.UUID(str(action_id))
+        action_id = str(uuid.UUID(str(action_id)))  # canonical form; Postgres rejects urn:/odd hyphens
     except ValueError as exc:
         raise NotFound(action_id) from exc
     with conn.transaction():

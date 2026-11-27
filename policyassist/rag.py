@@ -7,6 +7,7 @@ import psycopg
 
 from policyassist.cache import cache_key, choose_model, corpus_version, get_cached, pipeline_variant, put_cached
 from policyassist.generation.answer import DEFAULT_PROMPT, Answer, generate_answer, load_prompt
+from policyassist.generation.guards import ALLOWED_LINK_DOMAINS, GUARDS_VERSION
 from policyassist.llm import LLMClient
 from policyassist.retrieval.search import Hit, retrieve
 
@@ -46,6 +47,7 @@ def answer_question(
             namespace=cache_namespace, prompt=load_prompt(DEFAULT_PROMPT), model=model,
             small_model=small_model, route_threshold=route_threshold if small_model else None,
             mode=mode, top_n=top_n, reranker=type(reranker).__name__,
+            guards=GUARDS_VERSION, allowed_links=ALLOWED_LINK_DOMAINS,
         )
         key = cache_key(question, groups, variant, corpus_version(conn))
         if (hit := get_cached(conn, key)) is not None:

@@ -62,7 +62,11 @@ def get_conn(services: Services = Depends(get_services)) -> Iterator[psycopg.Con
         conn.close()
 
 
-def current_user(x_user: str | None = Header(default=None)) -> User:
+def current_user(x_user: str | None = Header(default=None),
+                 services: Services = Depends(get_services)) -> User:
+    if services.settings.app_env != "dev":
+        # fail closed: header auth must never ship; plug SSO in here
+        raise HTTPException(status_code=401, detail="X-User auth is only enabled in dev")
     user = get_user(x_user) if x_user else None
     if user is None:
         raise HTTPException(status_code=401, detail="Unknown user")
@@ -110,7 +114,7 @@ class ChatResponse(BaseModel):
 
 
 class FeedbackRequest(BaseModel):
-    request_id: str = Field(max_length=64)
+    request_id: str = Field(pattern=r"^[0-9a-f]{32}$")  # ids we issue; no free text into logs
     rating: Literal[1, -1]
     comment: str | None = Field(default=None, max_length=2000)
 
@@ -131,9 +135,8 @@ def chat(
     s, llm = services.settings, services.llm
     request_id = uuid.uuid4().hex
     with trace(s.trace_path, request_id, user.user_id, req.message) as t:
-        start = time.perf_counter()
-        r = route(req.message, llm, s.llm_small_model)
-        t.span("route", latency_ms=round((time.perf_counter() - start) * 1000, 1), result=r)
+        r, route_usage = route(req.message, llm, s.llm_small_model)
+        t.span("route", usage=route_usage, result=r)
         t.set(route=r)
 
         if r == "act":
@@ -151,7 +154,7 @@ def chat(
         start = time.perf_counter()
         res = answer_question(conn, req.message, user.groups, services.embedder, services.reranker, llm,
                               model=s.llm_model, small_model=s.llm_small_model,
-                              route_threshold=s.route_threshold, use_cache=True)
+                              route_threshold=s.route_threshold, use_cache=s.cache_enabled)
         ans = res.answer
         t.span("rag", usage=ans.usage, total_ms=round((time.perf_counter() - start) * 1000, 1),
                hits=len(res.hits), cached=res.cached)
