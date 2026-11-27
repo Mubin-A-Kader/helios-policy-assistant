@@ -1,4 +1,5 @@
-# doc_id -> groups allowed to see it. Documents not listed default to ["all"].
+# doc_id -> groups allowed to see it.
+# Every document must be listed: ingestion refuses to run if one is missing (fail closed).
 leave-policy: [all]
 remote-work: [all]
 expenses-travel: [all]
