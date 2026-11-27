@@ -25,10 +25,11 @@ class MissingACLError(ValueError):
 @dataclass
 class IngestStats:
     added: int = 0    # chunks inserted
-    skipped: int = 0  # documents unchanged (same file and same ACL) since last ingest
-    deleted: int = 0  # old chunks removed because their document or ACL changed
-    empty: list[str] = field(default_factory=list)   # docs that produced no text (e.g. scanned PDFs)
-    pruned: list[str] = field(default_factory=list)  # docs removed because they're no longer in the input
+    skipped: int = 0  # documents whose content was unchanged (not re-embedded)
+    deleted: int = 0  # old chunks removed because their document changed
+    acl_updated: list[str] = field(default_factory=list)  # docs whose groups changed (applied instantly)
+    empty: list[str] = field(default_factory=list)        # docs that produced no text (e.g. scanned PDFs)
+    pruned: list[str] = field(default_factory=list)       # docs removed because they're no longer in the input
 
 
 # Bump when parsing or chunking logic changes, so every doc is re-indexed even if
@@ -71,45 +72,80 @@ def ingest(
 
     stats = IngestStats()
     for path in paths:
-        doc_id, file_hash, groups = path.stem, _file_hash(path), acl[path.stem]
-        existing = conn.execute(
-            "SELECT DISTINCT content_hash, groups FROM chunks WHERE doc_id = %s", (doc_id,)
-        ).fetchall()
-        # skip only if both the file and its permissions are unchanged
-        if existing == [(file_hash, groups)]:
-            stats.skipped += 1
-            continue
-
-        chunks = chunk_sections(parse_file(path), groups=groups, content_hash=file_hash)
-        if not chunks:
-            stats.empty.append(doc_id)
-            log.warning("No text extracted from %s; it is not searchable (scanned PDF?)", path.name)
-        vectors = embedder.embed([c.text for c in chunks]) if chunks else []
-        if len(vectors) != len(chunks):
-            raise RuntimeError(f"Embedder returned {len(vectors)} vectors for {len(chunks)} chunks")
-
-        # delete + insert in one transaction so a crash never leaves a doc half-indexed
-        with conn.transaction():
-            cur = conn.execute("DELETE FROM chunks WHERE doc_id = %s", (doc_id,))
-            stats.deleted += cur.rowcount
-            with conn.cursor() as c:
-                c.executemany(
-                    "INSERT INTO chunks (id, doc_id, doc_title, section, text, groups, content_hash, embedding) "
-                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s::vector)",
-                    [
-                        (ch.id, ch.doc_id, ch.doc_title, ch.section, ch.text, ch.groups, ch.content_hash, vec)
-                        for ch, vec in zip(chunks, vectors, strict=True)
-                    ],
-                )
-        stats.added += len(chunks)
+        _ingest_one(path, conn, embedder, acl[path.stem], stats)
 
     if prune:
         keep = [p.stem for p in paths]
         rows = conn.execute(
-            "DELETE FROM chunks WHERE NOT (doc_id = ANY(%s)) RETURNING doc_id", (keep,)
-        ).fetchall()
-        stats.pruned = sorted({r[0] for r in rows})
+            "DELETE FROM documents WHERE NOT (doc_id = ANY(%s)) RETURNING doc_id", (keep,)
+        ).fetchall()  # chunks go with them via ON DELETE CASCADE
+        stats.pruned = sorted(r[0] for r in rows)
     return stats
+
+
+def _ingest_one(path: Path, conn: psycopg.Connection, embedder, groups: list[str], stats: IngestStats) -> None:
+    doc_id, file_hash = path.stem, _file_hash(path)
+    row = conn.execute(
+        "SELECT file_hash, groups, status FROM documents WHERE doc_id = %s", (doc_id,)
+    ).fetchone()
+    old_hash, old_groups, old_status = row if row else (None, None, None)
+
+    if row and old_groups != groups:
+        # permissions live only here, so this takes effect on the very next search
+        conn.execute("UPDATE documents SET groups = %s, updated_at = now() WHERE doc_id = %s", (groups, doc_id))
+        stats.acl_updated.append(doc_id)
+    if old_hash == file_hash and old_status == "ready":
+        stats.skipped += 1
+        return
+
+    serving_old_version = old_status == "ready"
+    conn.execute(
+        "INSERT INTO documents (doc_id, groups, status) VALUES (%s, %s, 'indexing') "
+        "ON CONFLICT (doc_id) DO UPDATE SET status = CASE WHEN documents.status = 'ready' "
+        "THEN 'ready' ELSE 'indexing' END, updated_at = now()",
+        (doc_id, groups),
+    )
+    try:
+        sections = parse_file(path)
+        chunks = chunk_sections(sections)
+        if not chunks:
+            stats.empty.append(doc_id)
+            log.warning("No text extracted from %s; it is not searchable", path.name)
+            _set_failed(conn, doc_id, "No text could be extracted (scanned PDF?)", keep_ready=False)
+            return
+        vectors = embedder.embed([c.text for c in chunks])
+        if len(vectors) != len(chunks):
+            raise RuntimeError(f"Embedder returned {len(vectors)} vectors for {len(chunks)} chunks")
+    except Exception as exc:
+        # a failed update must not take down a version that is already answering questions
+        _set_failed(conn, doc_id, str(exc), keep_ready=serving_old_version)
+        raise
+
+    # swap old chunks for new ones atomically: readers see the old or the new version, never half
+    with conn.transaction():
+        cur = conn.execute("DELETE FROM chunks WHERE doc_id = %s", (doc_id,))
+        stats.deleted += cur.rowcount
+        with conn.cursor() as c:
+            c.executemany(
+                "INSERT INTO chunks (id, doc_id, doc_title, section, text, embedding) "
+                "VALUES (%s, %s, %s, %s, %s, %s::vector)",
+                [(ch.id, ch.doc_id, ch.doc_title, ch.section, ch.text, vec)
+                 for ch, vec in zip(chunks, vectors, strict=True)],
+            )
+        conn.execute(
+            "UPDATE documents SET title = %s, file_hash = %s, status = 'ready', error = NULL, "
+            "indexed_at = now(), updated_at = now() WHERE doc_id = %s",
+            (sections[0].doc_title, file_hash, doc_id),
+        )
+    stats.added += len(chunks)
+
+
+def _set_failed(conn: psycopg.Connection, doc_id: str, error: str, keep_ready: bool) -> None:
+    status = "ready" if keep_ready else "failed"
+    conn.execute(
+        "UPDATE documents SET status = %s, error = %s, updated_at = now() WHERE doc_id = %s",
+        (status, error[:500], doc_id),
+    )
 
 
 def main(folder: str) -> None:
@@ -128,7 +164,7 @@ def main(folder: str) -> None:
     total = conn.execute("SELECT count(*) FROM chunks").fetchone()[0]
     print(
         f"added={stats.added} skipped={stats.skipped} deleted={stats.deleted} "
-        f"empty={stats.empty} pruned={stats.pruned} total_chunks={total}"
+        f"acl_updated={stats.acl_updated} empty={stats.empty} pruned={stats.pruned} total_chunks={total}"
     )
 
 

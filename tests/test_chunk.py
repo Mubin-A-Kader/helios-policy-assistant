@@ -60,13 +60,13 @@ def test_parse_pdf_recovers_sections_and_joins_wrapped_lines(tmp_path):
 # --- chunking ------------------------------------------------------------------
 
 def test_chunks_respect_section_boundary():
-    chunks = chunk_sections([_section("A", 50), _section("B", 50, start=50)], groups=["all"], content_hash="h")
+    chunks = chunk_sections([_section("A", 50), _section("B", 50, start=50)])
     assert len(chunks) == 2
     assert "w49" in chunks[0].text and "w50" not in chunks[0].text
 
 
 def test_long_section_split_with_overlap():
-    chunks = chunk_sections([_section("A", 700)], groups=["all"], content_hash="h")
+    chunks = chunk_sections([_section("A", 700)])
     assert len(chunks) >= 2
     for a, b in zip(chunks, chunks[1:]):
         shared = set(a.text.split()) & set(b.text.split())
@@ -75,18 +75,17 @@ def test_long_section_split_with_overlap():
 
 def test_no_tiny_tail_chunk():
     # 270 words is just over one window (269); the tail must merge, not become a 39-word duplicate
-    assert len(chunk_sections([_section("A", 270)], groups=["all"], content_hash="h")) == 1
+    assert len(chunk_sections([_section("A", 270)])) == 1
 
 
 def test_long_section_covers_every_word():
-    chunks = chunk_sections([_section("A", 700)], groups=["all"], content_hash="h")
+    chunks = chunk_sections([_section("A", 700)])
     covered = set().union(*(c.text.split() for c in chunks))
     assert {f"w{i}" for i in range(700)} <= covered
 
 
 def test_chunk_has_heading_prefix_ids_and_metadata():
-    chunks = chunk_sections([_section("A", 10), _section("B", 10)], groups=["managers"], content_hash="abc")
+    chunks = chunk_sections([_section("A", 10), _section("B", 10)])
     assert chunks[0].text.startswith("Doc > A\n")
     assert [c.id for c in chunks] == ["d:0", "d:1"]
     assert chunks[1].section == "B"
-    assert all(c.groups == ["managers"] and c.content_hash == "abc" for c in chunks)

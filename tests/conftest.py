@@ -5,7 +5,7 @@ from policyassist.config import get_settings
 from policyassist.db import connect, init_db
 
 TEST_DB = "helios_test"
-TABLES = "chunks, leave_balances, leave_requests, tickets, pending_actions, response_cache"
+TABLES = "documents, chunks, leave_balances, leave_requests, tickets, pending_actions, response_cache"
 
 
 @pytest.fixture(scope="session")
@@ -24,6 +24,6 @@ def test_db_url() -> str:
 def db(test_db_url):
     conn = connect(test_db_url)
     init_db(conn)
-    conn.execute(f"TRUNCATE {TABLES} RESTART IDENTITY")
+    conn.execute(f"TRUNCATE {TABLES} RESTART IDENTITY CASCADE")
     yield conn
     conn.close()

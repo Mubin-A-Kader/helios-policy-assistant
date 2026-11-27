@@ -14,14 +14,10 @@ class Chunk:
     doc_title: str
     section: str
     text: str
-    groups: list[str]
-    content_hash: str
 
 
 def chunk_sections(
     sections: list[Section],
-    groups: list[str],
-    content_hash: str,
     max_tokens: int = 350,
     overlap: int = 50,
 ) -> list[Chunk]:
@@ -47,8 +43,6 @@ def chunk_sections(
                     doc_title=sec.doc_title,
                     section=sec.heading_path,
                     text=f"{sec.doc_title} > {sec.heading_path}\n{' '.join(window)}",
-                    groups=list(groups),
-                    content_hash=content_hash,
                 )
             )
     return chunks
