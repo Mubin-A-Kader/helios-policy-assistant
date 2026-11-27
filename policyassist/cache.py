@@ -28,14 +28,24 @@ def corpus_version(conn: psycopg.Connection) -> str:
     return row[0]
 
 
-def cache_key(question: str, groups: list[str], prompt_version: str, corpus: str = "") -> str:
-    """Same question + same permissions + same prompt + same corpus -> same key.
+def pipeline_variant(**settings) -> str:
+    """Fingerprint of everything in the pipeline that can change an answer.
+
+    Pass the prompt itself (not just its name), the models and retrieval
+    settings. Editing the prompt or switching model then misses the cache
+    instead of serving answers produced by the old setup.
+    """
+    return hashlib.sha256(json.dumps(settings, sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+
+def cache_key(question: str, groups: list[str], variant: str, corpus: str = "") -> str:
+    """Same question + same permissions + same pipeline + same corpus -> same key.
 
     Groups are in the key so a manager's cached answer is never served to an
     employee asking the identical question.
     """
     normalized = " ".join(question.lower().split())
-    payload = json.dumps([normalized, sorted(set(groups)), prompt_version, corpus])
+    payload = json.dumps([normalized, sorted(set(groups)), variant, corpus])
     return hashlib.sha256(payload.encode()).hexdigest()
 
 

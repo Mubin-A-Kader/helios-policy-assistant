@@ -1,6 +1,6 @@
 import pytest
 
-from policyassist.cache import cache_key, choose_model
+from policyassist.cache import cache_key, choose_model, pipeline_variant
 from policyassist.ingest.embed import FakeEmbedder
 from policyassist.ingest.pipeline import ingest
 from policyassist.llm import FakeLLM
@@ -92,3 +92,40 @@ def test_cache_is_per_permission_set(corpus):
     llm = FakeLLM([GOOD, GOOD])
     _ask(corpus, llm, groups=("all", "managers"))
     assert not _ask(corpus, llm, groups=("all",)).cached
+
+
+def test_pipeline_variant_changes_with_prompt_or_model():
+    base = pipeline_variant(prompt={"system": "a"}, model="m")
+    assert base == pipeline_variant(model="m", prompt={"system": "a"})
+    assert base != pipeline_variant(prompt={"system": "b"}, model="m")
+    assert base != pipeline_variant(prompt={"system": "a"}, model="other")
+
+
+@pytest.mark.integration
+def test_cache_namespaces_are_isolated(corpus):
+    llm = FakeLLM([GOOD, GOOD])
+    ask = lambda ns: answer_question(corpus, "annual leave days", ["all"], FakeEmbedder(), IdentityReranker(),
+                                     llm, model="m", use_cache=True, cache_namespace=ns)
+    ask("app")
+    assert not ask("eval-1").cached
+
+
+class _ScoredReranker:
+    """Gives fixed scores so routing can be tested without loading a model."""
+
+    def __init__(self, scores):
+        self.scores = scores
+
+    def rerank(self, query, hits, top_n=5):
+        from dataclasses import replace
+        same_doc = [h for h in hits if h.doc_id == hits[0].doc_id] + [h for h in hits if h.doc_id != hits[0].doc_id]
+        return [replace(h, score=s) for h, s in zip(same_doc, self.scores)][:top_n]
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("scores,expected", [((9.0, 8.0), "small"), ((1.0, 0.5), "big")])
+def test_answer_question_routes_by_confidence(corpus, scores, expected):
+    llm = FakeLLM([GOOD])
+    res = answer_question(corpus, "annual leave carry over days", ["all"], FakeEmbedder(), _ScoredReranker(scores),
+                          llm, model="big", small_model="small", route_threshold=4.0)
+    assert llm.calls[0]["model"] == expected and res.answer.model == expected

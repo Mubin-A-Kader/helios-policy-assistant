@@ -71,7 +71,8 @@ def test_calibrate_reports_agreement(tmp_path):
 
 def test_gate_fails_below_threshold(tmp_path):
     res = tmp_path / "r.json"
-    res.write_text(json.dumps({"summary": {"recall_at_5": 0.9, "faithfulness": 0.7, "abstain_accuracy": 0.95}}))
+    res.write_text(json.dumps({"summary": {"recall_at_5": 0.9, "section_recall_at_5": 0.9, "faithfulness": 0.7,
+                                           "abstain_accuracy": 0.95, "acl_violations": 0}}))
     cmd = [sys.executable, "-m", "evals.gate", str(res), "--min-faithfulness", "0.85"]
     out = subprocess.run(cmd, capture_output=True, text=True)
     assert out.returncode == 1 and "faithfulness" in out.stdout
@@ -79,6 +80,18 @@ def test_gate_fails_below_threshold(tmp_path):
 
 def test_gate_passes_above_threshold(tmp_path):
     res = tmp_path / "r.json"
-    res.write_text(json.dumps({"summary": {"recall_at_5": 0.9, "faithfulness": 0.9, "abstain_accuracy": 0.95}}))
+    res.write_text(json.dumps({"summary": GOOD_SUMMARY}))
     out = subprocess.run([sys.executable, "-m", "evals.gate", str(res)], capture_output=True, text=True)
     assert out.returncode == 0
+
+
+GOOD_SUMMARY = {"recall_at_5": 1.0, "section_recall_at_5": 0.95, "faithfulness": 0.9,
+                "abstain_accuracy": 0.95, "acl_violations": 0}
+
+
+@pytest.mark.parametrize("override", [{"section_recall_at_5": 0.6}, {"acl_violations": 1}, {"acl_violations": None}])
+def test_gate_fails_on_section_recall_or_any_leak(tmp_path, override):
+    res = tmp_path / "r.json"
+    res.write_text(json.dumps({"summary": {**GOOD_SUMMARY, **override}}))
+    out = subprocess.run([sys.executable, "-m", "evals.gate", str(res)], capture_output=True, text=True)
+    assert out.returncode == 1

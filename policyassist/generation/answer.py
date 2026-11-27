@@ -1,6 +1,8 @@
 """Generate a cited answer from retrieved chunks, verifying the model's output."""
 
+import html
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -13,6 +15,8 @@ from policyassist.retrieval.search import Hit
 PROMPTS_DIR = Path(__file__).with_name("prompts")
 DEFAULT_PROMPT = "answer_v1"
 NOT_FOUND = "I couldn't find this in the policies."
+# any opening or closing source tag, whatever the case or spacing: <source, </SOURCE >, < / Source
+_SOURCE_TAG = re.compile(r"<\s*(/?)\s*source", re.IGNORECASE)
 
 
 class Citation(BaseModel):
@@ -49,8 +53,9 @@ def _format_sources(hits: list[Hit]) -> str:
     blocks = []
     for i, h in enumerate(hits, start=1):
         # neutralise tag break-out: chunk text must not be able to end the source block early
-        body = h.text.replace("</source>", "</ source>").replace("<source", "< source")
-        blocks.append(f'<source id="S{i}" title="{h.doc_title}" section="{h.section}">\n{body}\n</source>')
+        body = _SOURCE_TAG.sub(lambda m: f"&lt;{m.group(1)}source", h.text)
+        title, section = html.escape(h.doc_title), html.escape(h.section)  # headings come from parsed files
+        blocks.append(f'<source id="S{i}" title="{title}" section="{section}">\n{body}\n</source>')
     return "\n\n".join(blocks)
 
 

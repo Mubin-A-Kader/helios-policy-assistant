@@ -8,6 +8,7 @@
 import argparse
 import json
 import time
+import uuid
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -45,25 +46,34 @@ def run_config(name: str, limit: int | None = None) -> dict:
     conn, llm, embedder = connect(), LiteLLMClient(), Embedder()
     reranker = Reranker() if cfg["rerank"] else IdentityReranker()
     embedder.embed_query("warm up")  # load models before timing anything
-    reranker.rerank("warm up", [], 1)
+    getattr(reranker, "_model", None)  # cached_property: touching it loads the cross-encoder
 
     route, use_cache = cfg.get("route", False), cfg.get("cache", False)
-    if use_cache:
-        conn.execute("TRUNCATE response_cache")  # quality is measured cold, never on cached answers
+    # fresh namespace per run: quality is measured cold, and the app's cache is never touched
+    namespace = f"eval-{uuid.uuid4().hex[:8]}"
 
     def ask(case):
         start = time.perf_counter()
         res = answer_question(conn, case["question"], get_user(case["user"]).groups, embedder, reranker, llm,
                               model=settings.llm_model, mode=cfg["mode"],
                               small_model=settings.llm_small_model if route else None,
-                              route_threshold=settings.route_threshold, use_cache=use_cache)
+                              route_threshold=settings.route_threshold, use_cache=use_cache,
+                              cache_namespace=namespace)
         return res, (time.perf_counter() - start) * 1000
+
+    def forbidden_docs(groups):
+        rows = conn.execute("SELECT doc_id FROM documents WHERE NOT (groups && %s)", (groups,)).fetchall()
+        return {r[0] for r in rows}
 
     cases = load_cases()[:limit]
     rows = []
     for i, case in enumerate(cases, 1):
         res, latency_ms = ask(case)
         ans = res.answer
+        # invariant checked on every case, not just the acl ones: nothing the user can't read
+        # may be retrieved or cited, even if the model then abstains and the answer looks fine
+        forbidden = forbidden_docs(get_user(case["user"]).groups)
+        seen = {h.doc_id for h in res.hits} | {c.chunk_id.rsplit(":", 1)[0] for c in ans.citations}
         rows.append({
             "id": case["id"], "category": case["category"], "user": case["user"],
             "question": case["question"], "reference": case["reference_answer"],
@@ -76,6 +86,7 @@ def run_config(name: str, limit: int | None = None) -> dict:
                                                case["expected_sections"], k=5),
             "section_rr": reciprocal_rank([f"{h.doc_id}::{h.section}" for h in res.hits],
                                           case["expected_sections"]),
+            "acl_violations": sorted(seen & forbidden),
             "latency_ms": round(latency_ms, 1),
             "cost_usd": ans.usage.cost_usd if ans.usage else 0.0,
             "model": ans.model,
@@ -151,6 +162,7 @@ def _summarise(name: str, rows: list[dict], settings) -> dict:
         "p50_latency_ms": round(percentile(latencies, 50)),
         "p95_latency_ms": round(percentile(latencies, 95)),
         "cost_per_1k_usd": round(sum(r["cost_usd"] for r in rows) / len(rows) * 1000, 2),
+        "acl_violations": sum(bool(r["acl_violations"]) for r in rows),
         "judge_errors": sum(bool(r.get("judge_error")) for r in rows),
         "avg_input_tokens": round(mean([r["input_tokens"] for r in rows if r["input_tokens"]])),
         "avg_output_tokens": round(mean([r["output_tokens"] for r in rows if r["output_tokens"]])),

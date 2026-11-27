@@ -5,8 +5,8 @@ from typing import Literal
 
 import psycopg
 
-from policyassist.cache import cache_key, choose_model, corpus_version, get_cached, put_cached
-from policyassist.generation.answer import DEFAULT_PROMPT, Answer, generate_answer
+from policyassist.cache import cache_key, choose_model, corpus_version, get_cached, pipeline_variant, put_cached
+from policyassist.generation.answer import DEFAULT_PROMPT, Answer, generate_answer, load_prompt
 from policyassist.llm import LLMClient
 from policyassist.retrieval.search import Hit, retrieve
 
@@ -31,16 +31,23 @@ def answer_question(
     small_model: str | None = None,
     route_threshold: float = 4.0,
     use_cache: bool = False,
+    cache_namespace: str = "app",
 ) -> RAGResult:
     """Retrieve, then answer.
 
     Optional optimisations (both off by default so baselines stay honest):
       use_cache   -> exact-match cache keyed on question + groups + prompt + corpus
       small_model -> route confident single-policy questions to a cheaper model
+    cache_namespace keeps eval runs from reading or polluting the app's entries.
     """
     key = None
     if use_cache:
-        key = cache_key(question, groups, DEFAULT_PROMPT, corpus_version(conn))
+        variant = pipeline_variant(
+            namespace=cache_namespace, prompt=load_prompt(DEFAULT_PROMPT), model=model,
+            small_model=small_model, route_threshold=route_threshold if small_model else None,
+            mode=mode, top_n=top_n, reranker=type(reranker).__name__,
+        )
+        key = cache_key(question, groups, variant, corpus_version(conn))
         if (hit := get_cached(conn, key)) is not None:
             return RAGResult(answer=hit[0], hits=hit[1], cached=True)
 
