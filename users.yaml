@@ -8,6 +8,9 @@ bob:
 carol:
   groups: [all]
   leave_days: 3
+dana:
+  groups: [all, hr]
+  leave_days: 18
 hana:
   groups: [all, hr]
   leave_days: 25
