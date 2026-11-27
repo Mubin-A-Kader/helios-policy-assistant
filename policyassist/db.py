@@ -13,6 +13,10 @@ def connect(url: str | None = None) -> psycopg.Connection:
     conn = psycopg.connect(url or get_settings().database_url, autocommit=True)
     conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
     register_vector(conn)
+    # With a WHERE filter, a plain HNSW scan fetches ~40 nearest rows and THEN filters,
+    # so a restricted-heavy neighbourhood can return fewer than k results. Iterative
+    # scan (pgvector >= 0.8) keeps searching until LIMIT is satisfied.
+    conn.execute("SET hnsw.iterative_scan = relaxed_order")
     return conn
 
 
