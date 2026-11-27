@@ -8,3 +8,7 @@ bob:
 carol:
   groups: [all]
   leave_days: 3
+hana:
+  groups: [all, hr]
+  leave_days: 25
+  role: admin

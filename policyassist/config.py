@@ -1,6 +1,10 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+ROOT = Path(__file__).resolve().parent.parent  # project root: relative paths resolve here, not the cwd
 
 
 class Settings(BaseSettings):
@@ -13,8 +17,10 @@ class Settings(BaseSettings):
     embed_model: str = "BAAI/bge-small-en-v1.5"
     rerank_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
     route_threshold: float = 4.0
-    trace_path: str = "traces/traces.jsonl"
-    feedback_path: str = "traces/feedback.jsonl"
+    trace_path: str = str(ROOT / "traces" / "traces.jsonl")
+    feedback_path: str = str(ROOT / "traces" / "feedback.jsonl")
+    storage_dir: str = str(ROOT / "storage")
+    max_upload_mb: int = 10
     cache_enabled: bool = True
     # X-User header auth is a demo stand-in; refuse it anywhere but local dev
     app_env: str = "dev"

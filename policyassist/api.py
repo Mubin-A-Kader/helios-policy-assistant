@@ -6,72 +6,27 @@ Auth is a demo stand-in: the X-User header names a user from users.yaml.
 In production this would be an SSO token whose group claims feed the ACL.
 """
 
-import logging
 import time
 import uuid
-from collections.abc import Iterator
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
 from datetime import datetime, timezone
-from functools import lru_cache
 from typing import Literal
 
 import psycopg
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
+from policyassist.admin import router as admin_router
 from policyassist.agent.loop import run_agent
 from policyassist.agent.router import route
 from policyassist.agent.tools import AlreadyDone, NotFound, ToolError, confirm_action
-from policyassist.config import Settings, get_settings
 from policyassist.db import connect, init_db
+from policyassist.deps import Services, current_user, get_conn, get_services, logger
 from policyassist.generation.answer import Citation
-from policyassist.llm import LiteLLMClient, LLMClient
 from policyassist.rag import answer_question
 from policyassist.redact import redact
 from policyassist.tracing import append_jsonl, trace
-from policyassist.users import User, get_user, seed_balances
-
-logger = logging.getLogger(__name__)
-
-
-@dataclass
-class Services:
-    """Heavy, shared objects. Built once; swapped for fakes in tests."""
-
-    settings: Settings
-    llm: LLMClient
-    embedder: object
-    reranker: object
-    database_url: str | None = None
-
-
-@lru_cache
-def get_services() -> Services:
-    from policyassist.ingest.embed import Embedder
-    from policyassist.retrieval.rerank import Reranker
-
-    return Services(settings=get_settings(), llm=LiteLLMClient(), embedder=Embedder(), reranker=Reranker())
-
-
-def get_conn(services: Services = Depends(get_services)) -> Iterator[psycopg.Connection]:
-    conn = connect(services.database_url)
-    try:
-        yield conn
-    finally:
-        conn.close()
-
-
-def current_user(x_user: str | None = Header(default=None),
-                 services: Services = Depends(get_services)) -> User:
-    if services.settings.app_env != "dev":
-        # fail closed: header auth must never ship; plug SSO in here
-        raise HTTPException(status_code=401, detail="X-User auth is only enabled in dev")
-    user = get_user(x_user) if x_user else None
-    if user is None:
-        raise HTTPException(status_code=401, detail="Unknown user")
-    return user
-
+from policyassist.users import User, seed_balances
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -91,6 +46,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Helios Policy Assistant", lifespan=lifespan)
+app.include_router(admin_router)
 
 
 class ChatRequest(BaseModel):

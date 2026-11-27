@@ -14,6 +14,9 @@ CREATE TABLE IF NOT EXISTS documents (
     updated_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS documents_groups_idx ON documents USING gin (groups);
+-- where the file came from; pruning one source never deletes the other's documents
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS source text NOT NULL DEFAULT 'corpus'
+    CHECK (source IN ('corpus', 'upload'));
 
 CREATE TABLE IF NOT EXISTS chunks (
     id           text PRIMARY KEY,

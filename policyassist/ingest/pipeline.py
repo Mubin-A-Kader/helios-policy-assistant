@@ -66,24 +66,26 @@ def ingest(
     embedder,
     acl: dict[str, list[str]],
     prune: bool = False,
+    source: str = "corpus",
 ) -> IngestStats:
     paths = [Path(p) for p in paths]
     _validate(paths, acl)
 
     stats = IngestStats()
     for path in paths:
-        _ingest_one(path, conn, embedder, acl[path.stem], stats)
+        _ingest_one(path, conn, embedder, acl[path.stem], stats, source)
 
     if prune:
         keep = [p.stem for p in paths]
         rows = conn.execute(
-            "DELETE FROM documents WHERE NOT (doc_id = ANY(%s)) RETURNING doc_id", (keep,)
-        ).fetchall()  # chunks go with them via ON DELETE CASCADE
+            "DELETE FROM documents WHERE source = %s AND NOT (doc_id = ANY(%s)) RETURNING doc_id", (source, keep)
+        ).fetchall()  # chunks go with them via ON DELETE CASCADE; other sources are untouched
         stats.pruned = sorted(r[0] for r in rows)
     return stats
 
 
-def _ingest_one(path: Path, conn: psycopg.Connection, embedder, groups: list[str], stats: IngestStats) -> None:
+def _ingest_one(path: Path, conn: psycopg.Connection, embedder, groups: list[str], stats: IngestStats,
+                source: str = "corpus") -> None:
     doc_id, file_hash = path.stem, _file_hash(path)
     row = conn.execute(
         "SELECT file_hash, groups, status FROM documents WHERE doc_id = %s", (doc_id,)
@@ -100,10 +102,10 @@ def _ingest_one(path: Path, conn: psycopg.Connection, embedder, groups: list[str
 
     serving_old_version = old_status == "ready"
     conn.execute(
-        "INSERT INTO documents (doc_id, groups, status) VALUES (%s, %s, 'indexing') "
+        "INSERT INTO documents (doc_id, groups, status, source) VALUES (%s, %s, 'indexing', %s) "
         "ON CONFLICT (doc_id) DO UPDATE SET status = CASE WHEN documents.status = 'ready' "
         "THEN 'ready' ELSE 'indexing' END, updated_at = now()",
-        (doc_id, groups),
+        (doc_id, groups, source),
     )
     try:
         sections = parse_file(path)
