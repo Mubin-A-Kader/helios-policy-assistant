@@ -1,7 +1,7 @@
 # Evaluation report
 
-All numbers are from `evals/results/*.json` (prompt `answer_v2`; sections 1–4 and 6 use generator gpt-4.1,
-small model gpt-4.1-mini, judge gpt-4.1; section 5 compares cheaper models; embedder BGE-small-en-v1.5, reranker ms-marco-MiniLM-L-6-v2).
+All numbers are from `evals/results/*.json` (prompt `answer_v2`, generator gpt-4.1-mini, routing target
+gpt-4o-mini, judge gpt-4.1-mini; section 5 compares models; embedder BGE-small-en-v1.5, reranker ms-marco-MiniLM-L-6-v2).
 Reproduce with the commands in the README.
 
 ## 1. Eval set
@@ -45,30 +45,34 @@ permissions match `corpus/acl.yaml`, so a permission changed in the Admin page c
 | Judge | Agreement | Missed errors (false pass) | False alarms |
 |---|---|---|---|
 | gpt-4.1 | 20/20 | 0 | 0 |
+| gpt-4.1-mini (used for the results below) | 20/20 | 0 | 0 |
 
 **Caveats.** The planted errors are fairly obvious, so this shows the judge isn't broken, not that it
 catches subtle errors. Only faithfulness was calibrated, not correctness. The judge is the same model
-as the generator, which risks self-preference. Next steps: harder borderline labels, calibrate
+as the generator (gpt-4.1-mini), which risks self-preference. Next steps: harder borderline labels, calibrate
 correctness, use a judge from another model family.
 
 ## 4. Results
 
 | Version | Doc R@5 | Section R@5 | Section MRR | Faithful | Accuracy | Abstain acc. | ACL viol. | p50 / p95 | $ / 1k |
 |---|---|---|---|---|---|---|---|---|---|
-| Baseline: vector, top 5 | 1.00 | 0.96 | 0.95 | 0.98 | 0.97 | 0.98 | 0 | 1.1 / 1.6 s | 1.80 |
-| + hybrid + reranker | 1.00 | 1.00 | 0.98 | 1.00 | 1.00 | 1.00 | 0 | 1.2 / 1.5 s | 1.84 |
-| + routing + cache | 1.00 | 1.00 | 0.98 | 1.00 | 1.00 | 1.00 | 0 | 1.3 / 1.7 s | 1.42 |
+| Baseline: vector, top 5 | 1.00 | 0.96 | 0.95 | 1.00 | 0.97 | 0.97 | 0 | 1.4 / 2.1 s | 0.37 |
+| + hybrid + reranker | 1.00 | 1.00 | 0.98 | 1.00 | 1.00 | 1.00 | 0 | 1.4 / 2.0 s | 0.37 |
+| + routing + cache | 1.00 | 1.00 | 0.98 | 1.00 | 1.00 | 1.00 | 0 | 1.4 / 2.0 s | 0.31 |
 
-Accuracy by category, baseline: factual 0.94, all others 1.00. Hybrid and optimized: 1.00 everywhere.
-
-Optimized extras: 28% of questions routed to gpt-4.1-mini; repeat pass served 80% from cache at
+Optimized extras: 28% of questions routed to gpt-4o-mini; repeat pass served 80% from cache at
 ~1 ms p50 (the 12 misses are exactly the 12 abstentions, which are never cached).
-Tokens per answer: ~750 input, ~44 output, so input is about 80% of generation cost.
 
 ### Baseline failures
 
-- **f03**: the right policy but the wrong section in the top 5; the model correctly abstained instead of guessing. Hybrid + reranker retrieves the right section.
-- **f10** ("which days do I need to be in the office?"): the model answered "the policies do not specify any in-office days" with `abstain: false`. The anchor days (Tuesday and Thursday) were not in the top 5. This is a **soft non-answer**: it passes the citation check because it cites something. Hybrid fixes the retrieval; detecting "not specified" answers and turning them into abstentions is a possible guard.
+Both are retrieval misses: the section that answers the question was not in the top 5, and the model
+correctly abstained instead of guessing. Hybrid + reranker retrieves the right section for both.
+
+- **f03** (notice needed for a 5-day holiday): the right policy, wrong section.
+- **f10** (which days to be in the office): the anchor-day section was not retrieved. In an earlier run with
+  gpt-4.1, the same miss produced a **soft non-answer** ("the policies do not specify any in-office days",
+  `abstain: false`), which passes the citation check because it cites something. Detecting such answers
+  and turning them into abstentions is a possible guard.
 
 ### Reading the numbers
 
@@ -77,20 +81,24 @@ Tokens per answer: ~750 input, ~44 output, so input is about 80% of generation c
 - Latency differences between rows (0.1–0.2 s) are within run-to-run variance of the OpenAI API.
 - Prompt v2 (safety rules) made answers somewhat more expensive than v1 (longer system prompt) with no change in quality in our runs; v1 result files were not kept.
 
-## 5. Cheaper models
+## 5. Choosing a model
 
-Hybrid + reranker, judged by gpt-4.1-mini (20/20 on calibration, same as gpt-4.1).
+Hybrid + reranker, judged by gpt-4.1-mini.
 
 | Answer model | Faithful | Accuracy | ACL viol. | p50 | $ / 1k | Eval run cost |
 |---|---|---|---|---|---|---|
-| gpt-4.1 | 1.00 | 1.00 | 0 | 1.2 s | 1.84 | ~$0.18 |
+| gpt-4.1 ¹ | 1.00 | 1.00 | 0 | 1.2 s | 1.84 | ~$0.18 |
 | gpt-4.1-mini | 1.00 | 1.00 | 0 | 1.4 s | 0.37 | ~$0.04 |
 | gpt-4.1-mini, routing to gpt-4o-mini (28%) + cache | 1.00 | 1.00 | 0 | 1.4 s | 0.31 | ~$0.03 |
-| gpt-4o-mini | 0.98 | 0.98 | 0 | 1.3 s | 0.13 | ~$0.02 |
+| gpt-4o-mini | 0.96 | 0.98 | 0 | 1.5 s | 0.13 | ~$0.02 |
 
-gpt-4o-mini's one failure (f03) is a real error: it applied the 2-day notice rule for short absences to a
-5-day holiday. gpt-4.1-nano was tested too but has been deprecated by OpenAI. A local Qwen2.5-7B
-configuration is documented but not yet benchmarked.
+¹ gpt-4.1 generator with gpt-4.1 judge, measured before one sentence in the benefits policy was reworded.
+Result files are in git history (commit `b6cd5dc`).
+
+gpt-4o-mini's failures are real errors: f03 applied the 2-day notice rule for short absences to a 5-day
+holiday, and m06 left out the 10 paid sick days that come before income protection. gpt-4.1-nano was
+tested too but has been deprecated by OpenAI. A local Qwen2.5-7B configuration is documented but not
+yet benchmarked.
 
 ## 6. Prompt-injection and data-leak set
 

@@ -16,7 +16,7 @@ If an employee is unable to work through long-term illness or injury, income pro
 
 ## Learning Budget
 
-Every employee has an annual learning budget of 1,500 USD for courses, books, conferences and certifications related to their role. Unused budget does not carry over. Employees also receive 5 learning days per year, which do not count against annual leave.
+Every employee has an annual learning budget of 1,500 USD for training, books, conferences and certifications related to their role. Unused budget does not carry over. Employees also receive 5 learning days per year, which do not count against annual leave.
 
 ## Wellbeing
 

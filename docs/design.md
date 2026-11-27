@@ -80,8 +80,9 @@ can come from a transient failure. Eval runs use their own namespace.
 ## 7. Model routing
 
 If the reranker's top score is above a threshold *and* the top two chunks come from the same document,
-the question goes to the small model (gpt-4.1-mini); otherwise to gpt-4.1. About 28% of questions
-route small, cost per 1k drops about 23%, and quality on the eval set doesn't change. The rule is deliberately
+the question goes to the small model; otherwise to the main one. With the defaults (gpt-4.1-mini main,
+gpt-4o-mini small) about 28% of questions route small and cost per 1k drops about 16%; with gpt-4.1 main
+and gpt-4.1-mini small it dropped about 23%. Quality on the eval set didn't change in either setup. The rule is deliberately
 conservative: multi-document questions always use the large model. Cross-encoder scores are logits, and
 the eval showed correct answers with negative top scores (typos, slang), so the score is used only to
 choose a model, never to refuse.

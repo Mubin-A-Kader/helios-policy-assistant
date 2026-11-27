@@ -97,18 +97,18 @@ More detail and the reasoning behind each choice: [docs/design.md](docs/design.m
 
 60 hand-written cases: 34 factual, 8 multi-section, 8 not in any policy, 6 permission checks
 (alice asks manager-only questions, bob asks the same), 4 with typos or slang. Answers are
-graded by an LLM judge that agreed with human labels on 20/20 calibration examples (both gpt-4.1 and gpt-4.1-mini as judge).
-The table below uses gpt-4.1 as the generator; the cheaper models are compared in [Choosing a model](#choosing-a-model).
+graded by an LLM judge (gpt-4.1-mini) that agreed with human labels on 20/20 calibration examples.
+All rows use the default models: gpt-4.1-mini answers, gpt-4o-mini as the routing target.
 
 | Version | Section recall@5 | Section MRR | Faithfulness | Answer accuracy | Abstain accuracy | ACL violations | p50 / p95 latency | Cost / 1k questions |
 |---|---|---|---|---|---|---|---|---|
-| Baseline: vector search, top 5 | 0.96 | 0.95 | 0.98 | 0.97 | 0.98 | 0 | 1.1 s / 1.6 s | $1.80 |
-| + hybrid search (BM25) + reranker | **1.00** | **0.98** | **1.00** | **1.00** | **1.00** | 0 | 1.2 s / 1.5 s | $1.84 |
-| + model routing + response cache | **1.00** | **0.98** | **1.00** | **1.00** | **1.00** | 0 | 1.3 s / 1.7 s | **$1.42** |
+| Baseline: vector search, top 5 | 0.96 | 0.95 | 1.00 | 0.97 | 0.97 | 0 | 1.4 s / 2.1 s | $0.37 |
+| + hybrid search (BM25) + reranker | **1.00** | **0.98** | **1.00** | **1.00** | **1.00** | 0 | 1.4 s / 2.0 s | $0.37 |
+| + model routing + response cache | **1.00** | **0.98** | **1.00** | **1.00** | **1.00** | 0 | 1.4 s / 2.0 s | **$0.31** |
 
-Routing sends 28% of questions to gpt-4.1-mini and cuts cost by 23% with no change in quality. Asking the same 60 questions
+Routing sends 28% of questions to gpt-4o-mini and cuts cost by 16% with no change in quality. Asking the same 60 questions
 again, 80% are served from cache in about 1 ms (the other 20% are abstentions, which are never cached).
-An average answer uses about 750 input and 44 output tokens.
+A full eval run, judge included, costs about $0.04.
 
 - **Section recall@5**: is the section that answers the question in the top 5 chunks? Document-level recall was 1.00 for every version, so it can't tell them apart; section-level can.
 - **Faithfulness**: every claim is supported by the retrieved text. **Answer accuracy**: agrees with the reference answer.
@@ -129,15 +129,18 @@ Same pipeline (hybrid + reranker), same 60 cases, only the answer model changed.
 
 | Answer model | Faithfulness | Answer accuracy | ACL violations | p50 latency | Cost / 1k questions |
 |---|---|---|---|---|---|
-| gpt-4.1 | 1.00 | 1.00 | 0 | 1.2 s | $1.84 |
+| gpt-4.1 ¹ | 1.00 | 1.00 | 0 | 1.2 s | $1.84 |
 | **gpt-4.1-mini (default)** | **1.00** | **1.00** | 0 | 1.4 s | **$0.37** |
 | gpt-4.1-mini + routing to gpt-4o-mini + cache (default config) | 1.00 | 1.00 | 0 | 1.4 s | **$0.31** |
-| gpt-4o-mini | 0.98 | 0.98 | 0 | 1.3 s | $0.13 |
+| gpt-4o-mini | 0.96 | 0.98 | 0 | 1.5 s | $0.13 |
 | Local: Qwen2.5-7B via Ollama | not benchmarked yet | | | | $0 |
 
+¹ Measured before one sentence of the benefits policy was reworded; the result files are in the git history
+(commit `b6cd5dc`), not in the current `evals/results/`.
+
 gpt-4.1-mini matched gpt-4.1 on every case at a fifth of the price. gpt-4o-mini is cheaper again but
-gave one wrong answer (2 days' notice for a 5-day holiday; the policy says 10), so it is only used as
-the routing target for confident single-section questions, where it made no mistakes.
+made real mistakes (2 days' notice for a 5-day holiday, where the policy says 10; an incomplete answer on
+long-term illness), so it is only used as the routing target for confident single-document questions.
 
 **Run it fully local and free.** With [Ollama](https://ollama.com) running and `ollama pull qwen2.5:7b`,
 set in `.env` (no API key needed for answers):
