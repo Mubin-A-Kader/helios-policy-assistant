@@ -1,6 +1,7 @@
 """Single entry point for every LLM call, so tests can swap in FakeLLM."""
 
 import json
+import os
 import time
 from dataclasses import dataclass, field
 from typing import Protocol
@@ -29,6 +30,12 @@ class LLMClient(Protocol):
 
 class LiteLLMClient:
     """Real client. Works with any provider LiteLLM supports."""
+
+    def __init__(self):
+        # use the price table bundled with the package instead of fetching it on import
+        # (the fetch can hang for seconds; pin litellm and refresh prices by upgrading)
+        os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
+        import litellm  # noqa: F401  heavy import: pay it at startup, not on the first request
 
     def complete(self, messages, model, json_mode=False, tools=None) -> LLMResult:
         import litellm

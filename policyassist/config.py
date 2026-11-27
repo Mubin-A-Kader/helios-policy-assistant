@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     rerank_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
     route_threshold: float = 4.0
     trace_path: str = "traces/traces.jsonl"
+    feedback_path: str = "traces/feedback.jsonl"
 
 
 @lru_cache
