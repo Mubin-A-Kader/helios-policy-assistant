@@ -1,0 +1,9 @@
+# doc_id -> groups allowed to see it. Documents not listed default to ["all"].
+leave-policy: [all]
+remote-work: [all]
+expenses-travel: [all]
+it-security: [all]
+code-of-conduct: [all]
+benefits: [all]
+onboarding: [all]
+manager-compensation-guidelines: [managers]

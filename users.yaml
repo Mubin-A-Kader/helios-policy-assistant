@@ -1,0 +1,10 @@
+# Demo users. In production these would come from SSO group claims.
+alice:
+  groups: [all]
+  leave_days: 14
+bob:
+  groups: [all, managers]
+  leave_days: 20
+carol:
+  groups: [all]
+  leave_days: 3
