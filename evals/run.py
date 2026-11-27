@@ -23,6 +23,8 @@ TABLE_ORDER = ["baseline", "hybrid", "optimized"]
 CONFIGS = {
     "baseline": {"mode": "vector", "rerank": False, "label": "Baseline: vector search, top 5"},
     "hybrid": {"mode": "hybrid", "rerank": True, "label": "+ hybrid search (BM25) + reranker"},
+    "optimized": {"mode": "hybrid", "rerank": True, "route": True, "cache": True,
+                  "label": "+ model routing + response cache"},
 }
 
 
@@ -45,14 +47,22 @@ def run_config(name: str, limit: int | None = None) -> dict:
     embedder.embed_query("warm up")  # load models before timing anything
     reranker.rerank("warm up", [], 1)
 
+    route, use_cache = cfg.get("route", False), cfg.get("cache", False)
+    if use_cache:
+        conn.execute("TRUNCATE response_cache")  # quality is measured cold, never on cached answers
+
+    def ask(case):
+        start = time.perf_counter()
+        res = answer_question(conn, case["question"], get_user(case["user"]).groups, embedder, reranker, llm,
+                              model=settings.llm_model, mode=cfg["mode"],
+                              small_model=settings.llm_small_model if route else None,
+                              route_threshold=settings.route_threshold, use_cache=use_cache)
+        return res, (time.perf_counter() - start) * 1000
+
     cases = load_cases()[:limit]
     rows = []
     for i, case in enumerate(cases, 1):
-        user = get_user(case["user"])
-        start = time.perf_counter()
-        res = answer_question(conn, case["question"], user.groups, embedder, reranker, llm,
-                              model=settings.llm_model, mode=cfg["mode"])
-        latency_ms = (time.perf_counter() - start) * 1000
+        res, latency_ms = ask(case)
         ans = res.answer
         rows.append({
             "id": case["id"], "category": case["category"], "user": case["user"],
@@ -68,14 +78,29 @@ def run_config(name: str, limit: int | None = None) -> dict:
                                           case["expected_sections"]),
             "latency_ms": round(latency_ms, 1),
             "cost_usd": ans.usage.cost_usd if ans.usage else 0.0,
+            "model": ans.model,
+            "top_score": round(res.hits[0].score, 3) if res.hits else None,
             "_context": "\n\n".join(h.text for h in res.hits),
         })
         print(f"  [{i:>2}/{len(cases)}] {case['id']} abstain={ans.abstain!s:<5} {latency_ms:6.0f} ms")
 
+    warm = None
+    if use_cache:
+        # second pass: the same questions again, now answered from cache
+        warm = [ask(c) for c in cases]
+        print(f"  warm pass: {sum(r.cached for r, _ in warm)}/{len(cases)} served from cache")
+
     _judge(rows, llm, settings.judge_model)
     for r in rows:
         r.pop("_context")
-    return {"summary": _summarise(name, rows, settings), "rows": rows}
+    summary = _summarise(name, rows, settings)
+    if route:
+        summary["small_model_share"] = round(mean([r["model"] == settings.llm_small_model for r in rows]), 3)
+        summary["route_threshold"] = settings.route_threshold
+    if warm:
+        summary["cache_hit_rate_on_repeat"] = round(mean([r.cached for r, _ in warm]), 3)
+        summary["warm_p50_latency_ms"] = round(percentile([ms for _, ms in warm], 50))
+    return {"summary": summary, "rows": rows}
 
 
 def _judge(rows: list[dict], llm, model: str) -> None:
