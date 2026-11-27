@@ -39,10 +39,10 @@ def check_corpus_matches_acl(conn) -> None:
     import yaml
 
     acl = yaml.safe_load((EVALS_DIR.parent / "corpus" / "acl.yaml").read_text()) or {}
-    rows = dict(conn.execute(
-        "SELECT doc_id, groups FROM documents WHERE source = 'corpus' AND status = 'ready'").fetchall())
+    rows = dict(conn.execute("SELECT doc_id, groups FROM documents WHERE status = 'ready'").fetchall())
     problems = [f"{d}: db={rows.get(d)} acl.yaml={sorted(g)}" for d, g in acl.items()
                 if sorted(rows.get(d) or []) != sorted(g)]
+    problems += [f"{d}: searchable but not part of the reference corpus (uploaded?)" for d in rows if d not in acl]
     if problems:
         raise SystemExit("Corpus in the database doesn't match corpus/acl.yaml; re-run "
                          "`python -m policyassist.ingest.pipeline corpus/pdf`:\n  " + "\n  ".join(problems))

@@ -22,8 +22,9 @@ class Settings(BaseSettings):
     storage_dir: str = str(ROOT / "storage")
     max_upload_mb: int = 10
     cache_enabled: bool = True
-    # X-User header auth is a demo stand-in; refuse it anywhere but local dev
-    app_env: str = "dev"
+    # X-User header auth is a demo stand-in. Off unless APP_ENV=dev is set explicitly,
+    # so a deployment that forgets the variable fails closed.
+    app_env: str = "prod"
 
 
 @lru_cache

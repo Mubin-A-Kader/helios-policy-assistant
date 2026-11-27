@@ -27,7 +27,7 @@ Needs Docker, [uv](https://docs.astral.sh/uv/) and an API key for any LLM provid
 
 ```bash
 git clone https://github.com/Mubin-A-Kader/helios-policy-assistant && cd helios-policy-assistant
-cp .env.example .env                                  # add your API key
+cp .env.example .env                                  # add your API key (APP_ENV=dev enables demo sign-in)
 docker compose up -d                                  # Postgres 16 + pgvector on port 5434
 uv sync
 uv run python -m policyassist.ingest.pipeline corpus/pdf   # parse, chunk, embed 8 policies
@@ -52,7 +52,7 @@ uv run python -m policyassist.cli --user alice "How many days of annual leave ca
 | carol (all) | Book leave 2027-03-01 to 2027-03-03, family trip | "3 working days. Confirm?" → Confirm files it |
 | hana (admin) | Admin page: upload a .md for group `hr` | 🟢 ready; dana (hr) can ask about it, alice can't |
 
-`uv run python -m scripts.reset_demo` restores leave balances and clears requests and tickets.
+`uv run python -m scripts.reset_demo` restores leave balances and clears leave requests, tickets, pending actions and the response cache.
 
 ---
 
@@ -135,7 +135,7 @@ Full numbers, failure analysis and caveats: [docs/eval-report.md](docs/eval-repo
 |---|---|
 | Use your own documents | Put PDFs or Markdown in a folder, list every file's groups in `corpus/acl.yaml` (missing entries are rejected, not defaulted to public), run the ingest command on that folder. Or upload through the Admin page. |
 | Use another LLM | Set `LLM_MODEL`, `LLM_SMALL_MODEL`, `JUDGE_MODEL` in `.env` to any LiteLLM model string (`anthropic/...`, `gemini/...`, `ollama/...`) plus that provider's key. |
-| Plug in real auth | Replace `current_user` in `policyassist/deps.py` with your SSO/OIDC check and map token group claims to `User.groups`. Header auth already refuses to run when `APP_ENV` is not `dev`. |
+| Plug in real auth | Replace `current_user` in `policyassist/deps.py` with your SSO/OIDC check and map token group claims to `User.groups`. Header auth only runs when `APP_ENV=dev` is set; by default it is off. |
 | Add a tool | Add a schema to `TOOL_SCHEMAS` in `agent/tools.py`. Read tools go in `run_read_tool`; write tools need validation in `propose_write` and execution in `confirm_action`. |
 | Change the prompt | Copy `generation/prompts/answer_v2.yaml` to `answer_v3.yaml`, set `DEFAULT_PROMPT`, re-run the evals. The cache key includes the prompt text, so old answers aren't reused. |
 | Add eval cases | Append to `evals/cases.jsonl` (`expected_sections` as `doc-id::Section`) and `evals/injection/cases.jsonl`. `tests/test_eval_metrics.py` checks the file is consistent. |
@@ -144,7 +144,7 @@ Full numbers, failure analysis and caveats: [docs/eval-report.md](docs/eval-repo
 
 ```bash
 uv run pytest                                  # unit + integration tests (needs docker compose up -d)
-uv run python -m evals.run --config hybrid     # real models, ~$0.15
+uv run python -m evals.run --config hybrid     # real models, ~$0.18 incl. judge
 uv run python -m evals.gate evals/results/hybrid.json
 uv run python -m evals.injection               # attack set; poisoned page is removed afterwards
 uv run python -m evals.judge --calibrate       # judge vs human labels
@@ -156,13 +156,13 @@ CI runs them on every push. The eval gate runs too when the repository has an `O
 
 ## Limitations
 
-- **Demo authentication.** Users are picked with an `X-User` header from `users.yaml`. Fine locally, disabled outside `APP_ENV=dev`. Not a security boundary.
+- **Demo authentication.** Users are picked with an `X-User` header from `users.yaml`. Enabled only when `APP_ENV=dev` is set; off by default. Not a security boundary.
 - **Data poisoning is only stopped at upload.** Instructions inside documents are mostly ignored and links are blocked, but a document that states a false fact ("leave is now unlimited") is quoted like any other policy. Only admins can upload; that permission is the real defence.
 - **Citations are checked for existence, not support.** A valid but irrelevant source id passes; the faithfulness judge catches this offline. Requiring a verbatim quote per citation is the next step.
 - **Instruction-leak guard catches verbatim copies only.** Translated or paraphrased dumps rely on the prompt rule.
 - **Heading detection is a text heuristic**, tuned on the synthetic PDFs here. Real-world PDFs want a layout-aware parser (font sizes, bookmarks).
 - **Single-process infrastructure.** One database connection per request (no pool), FastAPI background tasks instead of a job queue, local `storage/` instead of object storage, JSONL traces instead of a tracing backend.
-- **The router adds ~0.8 s per request**, including cached answers, because routing runs before the cache lookup.
+- **The router adds a full LLM round trip to every request** (about 0.8 s in local traces), including cached answers, because routing runs before the cache lookup.
 - **Small eval set** (60 + 16 cases) on a synthetic corpus. See the caveats under Results.
 
 ## Project layout

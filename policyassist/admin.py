@@ -10,6 +10,8 @@ by content, not just by extension.
 """
 
 import re
+import uuid
+from contextlib import contextmanager
 from pathlib import Path
 
 import psycopg
@@ -56,13 +58,39 @@ def _check_content(ext: str, data: bytes) -> None:
             raise HTTPException(status_code=400, detail="Markdown must be UTF-8 text") from None
 
 
-def _ingest_upload(services: Services, path: Path, doc_id: str, groups: list[str]) -> None:
-    """Runs after the response is sent. Errors end up in documents.status/error, never lost."""
+@contextmanager
+def doc_lock(conn: psycopg.Connection, doc_id: str):
+    """Postgres advisory lock per document: upload-ingest, re-upload and delete of the
+    same document run one at a time, even across API worker processes."""
+    conn.execute("SELECT pg_advisory_lock(hashtext(%s))", (doc_id,))
+    try:
+        yield
+    finally:
+        conn.execute("SELECT pg_advisory_unlock(hashtext(%s))", (doc_id,))
+
+
+def _ingest_upload(services: Services, staged: Path, doc_id: str, ext: str) -> None:
+    """Runs after the response is sent. Errors end up in documents.status/error, never lost.
+
+    The upload was written to a staging name, so a second upload of the same document
+    can't overwrite the file while this task is still reading it.
+    """
     from policyassist.ingest.pipeline import ingest
 
+    storage = Path(services.settings.storage_dir)
     conn = connect(services.database_url)
     try:
-        ingest([path], conn, services.embedder, {doc_id: groups}, source="upload")
+        with doc_lock(conn, doc_id):
+            row = conn.execute("SELECT groups FROM documents WHERE doc_id = %s", (doc_id,)).fetchone()
+            if row is None:  # deleted while queued
+                staged.unlink(missing_ok=True)
+                return
+            for old in storage.glob(f"{doc_id}.*"):  # a new version may switch between .md and .pdf
+                old.unlink()
+            final = storage / f"{doc_id}{ext}"
+            staged.replace(final)
+            # groups come from the row (the admin's latest choice), not from upload time
+            ingest([final], conn, services.embedder, {doc_id: row[0]}, source="upload")
     except Exception:
         logger.exception("Ingest failed for %s", doc_id)  # pipeline already marked the row failed
     finally:
@@ -91,12 +119,10 @@ async def upload_document(
     if existing and existing[0] != "upload":
         raise HTTPException(status_code=409, detail=f"'{doc_id}' is managed by the corpus folder; rename the file")
 
-    storage = Path(services.settings.storage_dir)
-    storage.mkdir(parents=True, exist_ok=True)
-    for old in storage.glob(f"{doc_id}.*"):  # a new version may switch between .md and .pdf
-        old.unlink()
-    path = storage / f"{doc_id}{ext}"
-    path.write_bytes(data)
+    incoming = Path(services.settings.storage_dir) / ".incoming"
+    incoming.mkdir(parents=True, exist_ok=True)
+    staged = incoming / f"{doc_id}.{uuid.uuid4().hex}{ext}"
+    staged.write_bytes(data)
 
     conn.execute(
         "INSERT INTO documents (doc_id, groups, status, source) VALUES (%s, %s, 'queued', 'upload') "
@@ -104,7 +130,7 @@ async def upload_document(
         "status = CASE WHEN documents.status = 'ready' THEN 'ready' ELSE 'queued' END",
         (doc_id, group_list),
     )
-    background.add_task(_ingest_upload, services, path, doc_id, group_list)
+    background.add_task(_ingest_upload, services, staged, doc_id, ext)
     return {"doc_id": doc_id, "status": "queued", "groups": group_list}
 
 
@@ -150,11 +176,12 @@ def delete_document(
     services: Services = Depends(get_services),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> None:
-    row = conn.execute("SELECT source FROM documents WHERE doc_id = %s", (doc_id,)).fetchone()
-    if row is None:
-        raise HTTPException(status_code=404, detail="No such document")
-    if row[0] != "upload":
-        raise HTTPException(status_code=409, detail="Managed by corpus/; remove the file there and re-ingest")
-    conn.execute("DELETE FROM documents WHERE doc_id = %s", (doc_id,))
-    for f in Path(services.settings.storage_dir).glob(f"{sanitise_doc_id(doc_id)}.*"):
-        f.unlink()
+    with doc_lock(conn, doc_id):  # waits for an in-flight ingest of this document to finish
+        row = conn.execute("SELECT source FROM documents WHERE doc_id = %s", (doc_id,)).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="No such document")
+        if row[0] != "upload":
+            raise HTTPException(status_code=409, detail="Managed by corpus/; remove the file there and re-ingest")
+        conn.execute("DELETE FROM documents WHERE doc_id = %s", (doc_id,))
+        for f in Path(services.settings.storage_dir).glob(f"{sanitise_doc_id(doc_id)}.*"):
+            f.unlink()

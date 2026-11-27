@@ -109,8 +109,10 @@ Whatever is indexed is quoted to employees as policy, so upload is the place to 
 One JSON line per request: route, per-step model, tokens, cost and latency, total cost, cache hit,
 abstain, cited documents. The line is written even when the request fails. Questions and feedback comments
 are redacted (emails, phone numbers, card numbers, SSNs) before writing; ISO dates are kept so leave traces stay useful.
-The dashboard reads this file. Traces showed that a slow first request was the first OpenAI call (6.7 s),
-fixed with a warm-up at startup, and that the router costs about $0.00005 but takes about 0.8 s.
+The dashboard reads this file. During development, traces showed that a slow first request was the
+first OpenAI call (several seconds), fixed with a warm-up at startup, and that the router is the cheapest
+call per request but adds a full round trip (about 0.8 s locally). Traces aren't committed; run the app
+and open the Dashboard to see your own.
 
 ## What would change for production
 

@@ -24,6 +24,7 @@ jobs:
           --health-cmd "pg_isready -U helios" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://helios:helios@localhost:5434/helios
+      APP_ENV: dev
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -35,7 +36,7 @@ jobs:
 
   eval:
     # Real-model quality gate. Runs only when the repo has an OPENAI_API_KEY secret
-    # (forks and PRs from forks skip it), and costs about $0.20 per run.
+    # (forks and PRs from forks skip it), and costs about $0.20 per run (hybrid eval ~$0.18 + injection set).
     needs: test
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -52,6 +53,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://helios:helios@localhost:5434/helios
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      APP_ENV: dev
     steps:
       - name: Skip without API key
         if: env.OPENAI_API_KEY == ''

@@ -1,5 +1,7 @@
 """Chat page. Run the API first, then: uv run streamlit run ui/app.py"""
 
+import re
+
 import httpx
 import streamlit as st
 
@@ -15,6 +17,14 @@ user = st.sidebar.selectbox("Signed in as", [u for u in users if users[u].role !
 st.sidebar.caption("Demo sign-in. Groups decide which policies you can see.")
 st.sidebar.markdown("**Try:**\n- How many days can I carry over?\n- What is the L5 salary midpoint?\n"
                     "- How much leave do I have left?\n- Book leave 2027-03-01 to 2027-03-03, family trip")
+
+_MD_SPECIAL = re.compile(r"([\\`*_{}\[\]()<>#+!|~-])")
+
+
+def md_escape(text: str) -> str:
+    """Document titles and headings come from uploaded files: show them, never render them."""
+    return _MD_SPECIAL.sub(r"\\\1", text)
+
 
 history = st.session_state.setdefault("history", {}).setdefault(user, [])
 
@@ -34,7 +44,7 @@ def render(i: int, msg: dict) -> None:
         if msg.get("citations"):
             with st.expander(f"Sources ({len(msg['citations'])})"):
                 for c in msg["citations"]:
-                    st.markdown(f"- **{c['doc_title']}** › {c['section']}")
+                    st.markdown(f"- **{md_escape(c['doc_title'])}** › {md_escape(c['section'])}")
         if msg.get("cached"):
             st.caption("⚡ served from cache")
 

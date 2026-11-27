@@ -3,10 +3,12 @@ name = "policyassist"
 version = "0.1.0"
 description = "Policy Q&A assistant with cited answers, permission-aware retrieval and confirmed actions"
 requires-python = ">=3.11"
+license = "MIT"
 dependencies = [
     "fastapi>=0.115",
     "uvicorn>=0.32",
     "streamlit>=1.40",
+    "pandas>=2.2",
     "psycopg[binary]>=3.2",
     "pgvector>=0.3",
     "sentence-transformers>=3.3",

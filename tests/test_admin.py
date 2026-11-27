@@ -67,7 +67,7 @@ def test_filename_traversal_sanitised(admin_env):
     client, _, storage = admin_env
     r = _upload(client, name="../../etc/Parking Policy 2027.MD")
     assert r.status_code == 202 and r.json()["doc_id"] == "parking-policy-2027"
-    assert [p.name for p in storage.iterdir()] == ["parking-policy-2027.md"]
+    assert sorted(p.name for p in storage.iterdir() if p.is_file()) == ["parking-policy-2027.md"]
 
 
 def test_upload_then_ready_and_searchable(admin_env):
@@ -107,7 +107,7 @@ def test_delete_removes_row_and_file(admin_env):
     client, _, storage = admin_env
     _upload(client)
     assert client.delete("/admin/documents/parking-policy", headers=ADMIN).status_code == 204
-    assert _doc(client, "parking-policy") is None and not any(storage.iterdir())
+    assert _doc(client, "parking-policy") is None and not any(p.is_file() for p in storage.iterdir())
     assert client.delete("/admin/documents/parking-policy", headers=ADMIN).status_code == 404
 
 
@@ -124,3 +124,49 @@ def test_corpus_docs_protected_and_uploads_survive_corpus_prune(admin_env, tmp_p
     _upload(client)
     stats = ingest(pdfs, db, FakeEmbedder(), build_corpus.load_acl(), prune=True)  # CLI re-run
     assert stats.pruned == [] and _doc(client, "parking-policy")["status"] == "ready"
+
+
+def test_patch_while_queued_is_not_reverted_by_ingest(admin_env, monkeypatch):
+    """Upload as 'all', change to 'hr' before indexing runs: the doc must stay hr-only."""
+    import policyassist.admin as admin
+
+    queued = []
+    monkeypatch.setattr(admin, "_ingest_upload", lambda *a: queued.append(a))  # hold the background task
+    client, db, _ = admin_env
+    _upload(client, groups="all")
+    assert client.patch("/admin/documents/parking-policy", json={"groups": ["hr"]}, headers=ADMIN).status_code == 200
+    monkeypatch.undo()
+    admin._ingest_upload(*queued[0])  # now indexing runs
+    doc = _doc(client, "parking-policy")
+    assert doc["status"] == "ready" and doc["groups"] == ["hr"]
+    assert all(h.doc_id != "parking-policy" for h in keyword_search(db, "visitor parking bays", ["all"], k=5))
+
+
+def test_reupload_keeps_admin_groups(admin_env):
+    client, _, _ = admin_env
+    _upload(client, groups="all")
+    client.patch("/admin/documents/parking-policy", json={"groups": ["hr"]}, headers=ADMIN)
+    _upload(client, data=POLICY_MD + b"\nUpdated.\n", groups="hr")
+    assert _doc(client, "parking-policy")["groups"] == ["hr"]
+
+
+def test_deleted_while_queued_is_discarded(admin_env, monkeypatch):
+    import policyassist.admin as admin
+
+    queued = []
+    monkeypatch.setattr(admin, "_ingest_upload", lambda *a: queued.append(a))
+    client, _, storage = admin_env
+    _upload(client)
+    assert client.delete("/admin/documents/parking-policy", headers=ADMIN).status_code == 204
+    monkeypatch.undo()
+    admin._ingest_upload(*queued[0])
+    assert _doc(client, "parking-policy") is None
+    assert not any(p.is_file() for p in storage.rglob("*"))
+
+
+def test_corpus_ingest_refuses_doc_owned_by_upload(admin_env, tmp_path):
+    client, db, _ = admin_env
+    _upload(client, name="leave-policy.md")  # no corpus doc yet, so the upload is accepted
+    build_corpus.main(out_dir=tmp_path / "pdf")
+    with pytest.raises(ValueError, match="managed as 'upload'"):
+        ingest([tmp_path / "pdf" / "leave-policy.pdf"], db, FakeEmbedder(), build_corpus.load_acl())

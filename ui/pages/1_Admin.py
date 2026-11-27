@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 
 from client import call, error_text
+from policyassist.config import get_settings
 from policyassist.users import load_users
 
 st.set_page_config(page_title="Admin · Helios", page_icon="🗂️", layout="wide")
@@ -27,7 +28,7 @@ docs = resp.json()
 
 with st.form("upload", clear_on_submit=True):
     st.subheader("Upload a policy")
-    file = st.file_uploader("PDF or Markdown, max 10 MB", type=["pdf", "md"])
+    file = st.file_uploader(f"PDF or Markdown, max {get_settings().max_upload_mb} MB", type=["pdf", "md"])
     groups = st.multiselect("Who can see it", known_groups, default=["all"])
     if st.form_submit_button("Upload") and file:
         r = call("POST", "/admin/documents", admin, files={"file": (file.name, file.getvalue())},

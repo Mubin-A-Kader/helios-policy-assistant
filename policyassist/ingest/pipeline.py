@@ -88,11 +88,16 @@ def _ingest_one(path: Path, conn: psycopg.Connection, embedder, groups: list[str
                 source: str = "corpus") -> None:
     doc_id, file_hash = path.stem, _file_hash(path)
     row = conn.execute(
-        "SELECT file_hash, groups, status FROM documents WHERE doc_id = %s", (doc_id,)
+        "SELECT file_hash, groups, status, source FROM documents WHERE doc_id = %s", (doc_id,)
     ).fetchone()
-    old_hash, old_groups, old_status = row if row else (None, None, None)
+    old_hash, old_groups, old_status, old_source = row if row else (None, None, None, None)
 
-    if row and old_groups != groups:
+    if row and old_source != source:
+        # one owner per document: the corpus folder or the admin page, never both
+        raise ValueError(f"'{doc_id}' is managed as '{old_source}', not '{source}'; rename the file")
+    # corpus: acl.yaml is the source of truth for groups. Uploads: the documents row is
+    # (set by the admin page), so a re-index must never put old groups back.
+    if row and old_groups != groups and source == "corpus":
         # permissions live only here, so this takes effect on the very next search
         conn.execute("UPDATE documents SET groups = %s, updated_at = now() WHERE doc_id = %s", (groups, doc_id))
         stats.acl_updated.append(doc_id)

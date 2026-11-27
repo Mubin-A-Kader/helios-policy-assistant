@@ -1,3 +1,7 @@
+import os
+
+os.environ.setdefault("APP_ENV", "dev")  # tests use the demo header sign-in
+
 import psycopg
 import pytest
 
