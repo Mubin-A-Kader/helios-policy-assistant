@@ -194,8 +194,9 @@ def table() -> str:
         "| Abstain accuracy | p50 / p95 latency | Cost / 1k questions |",
         "|---|---|---|---|---|---|---|---|---|",
     ]
-    for name in TABLE_ORDER:
-        path = RESULTS_DIR / f"{name}.json"
+    paths = [RESULTS_DIR / f"{n}.json" for n in TABLE_ORDER]
+    paths += sorted(p for p in RESULTS_DIR.glob("*.*.json") if p.name.split(".")[0] in CONFIGS)
+    for path in paths:
         if not path.exists():
             continue
         s = json.loads(path.read_text())["summary"]
@@ -211,7 +212,8 @@ def table() -> str:
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--config", choices=sorted(CONFIGS))
-    p.add_argument("--limit", type=int)
+    p.add_argument("--limit", type=int, help="first N cases only: a cheap smoke check, not a score")
+    p.add_argument("--tag", help="save as <config>.<tag>.json so runs with other models don't overwrite")
     p.add_argument("--table", action="store_true")
     args = p.parse_args()
 
@@ -222,8 +224,10 @@ def main() -> None:
         p.error("--config or --table required")
 
     result = run_config(args.config, args.limit)
+    if args.tag:
+        result["summary"]["label"] += f" ({result['summary']['llm_model']})"
     RESULTS_DIR.mkdir(exist_ok=True)
-    out = RESULTS_DIR / f"{args.config}.json"
+    out = RESULTS_DIR / (f"{args.config}.{args.tag}.json" if args.tag else f"{args.config}.json")
     out.write_text(json.dumps(result, indent=2))
     print(json.dumps(result["summary"], indent=2))
     print(f"saved {out}")

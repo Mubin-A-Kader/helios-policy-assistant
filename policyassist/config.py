@@ -11,9 +11,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     database_url: str = "postgresql://helios:helios@localhost:5434/helios"
-    llm_model: str = "gpt-4.1"
-    llm_small_model: str = "gpt-4.1-mini"
-    judge_model: str = "gpt-4.1"
+    llm_model: str = "gpt-4.1-mini"
+    llm_small_model: str = "gpt-4o-mini"
+    judge_model: str = "gpt-4.1-mini"
     embed_model: str = "BAAI/bge-small-en-v1.5"
     rerank_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
     route_threshold: float = 4.0

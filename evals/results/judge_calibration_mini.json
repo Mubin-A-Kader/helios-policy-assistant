@@ -1,0 +1,8 @@
+{
+  "n": 20,
+  "agreement": 1.0,
+  "false_pass": 0,
+  "false_fail": 0,
+  "disagreements": [],
+  "judge_model": "gpt-4.1-mini"
+}
