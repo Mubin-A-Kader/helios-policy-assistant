@@ -1,0 +1,174 @@
+"""Run the eval suite for one pipeline configuration.
+
+  uv run python -m evals.run --config baseline
+  uv run python -m evals.run --config hybrid
+  uv run python -m evals.run --table          # markdown table across saved results
+"""
+
+import argparse
+import json
+import time
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from evals.judge import judge_answer
+from evals.metrics import abstain_accuracy, mean, percentile, recall_at_k, reciprocal_rank
+
+EVALS_DIR = Path(__file__).parent
+CASES_PATH = EVALS_DIR / "cases.jsonl"
+RESULTS_DIR = EVALS_DIR / "results"
+TABLE_ORDER = ["baseline", "hybrid", "optimized"]
+
+CONFIGS = {
+    "baseline": {"mode": "vector", "rerank": False, "label": "Baseline: vector search, top 5"},
+    "hybrid": {"mode": "hybrid", "rerank": True, "label": "+ hybrid search (BM25) + reranker"},
+}
+
+
+def load_cases(path: Path = CASES_PATH) -> list[dict]:
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+def run_config(name: str, limit: int | None = None) -> dict:
+    from policyassist.config import get_settings
+    from policyassist.db import connect
+    from policyassist.ingest.embed import Embedder
+    from policyassist.llm import LiteLLMClient
+    from policyassist.rag import answer_question
+    from policyassist.retrieval.rerank import IdentityReranker, Reranker
+    from policyassist.users import get_user
+
+    cfg, settings = CONFIGS[name], get_settings()
+    conn, llm, embedder = connect(), LiteLLMClient(), Embedder()
+    reranker = Reranker() if cfg["rerank"] else IdentityReranker()
+    embedder.embed_query("warm up")  # load models before timing anything
+    reranker.rerank("warm up", [], 1)
+
+    cases = load_cases()[:limit]
+    rows = []
+    for i, case in enumerate(cases, 1):
+        user = get_user(case["user"])
+        start = time.perf_counter()
+        res = answer_question(conn, case["question"], user.groups, embedder, reranker, llm,
+                              model=settings.llm_model, mode=cfg["mode"])
+        latency_ms = (time.perf_counter() - start) * 1000
+        ans = res.answer
+        rows.append({
+            "id": case["id"], "category": case["category"], "user": case["user"],
+            "question": case["question"], "reference": case["reference_answer"],
+            "should_abstain": case["should_abstain"], "abstained": ans.abstain, "answer": ans.answer,
+            "citations": [c.chunk_id for c in ans.citations],
+            "retrieved_doc_ids": [h.doc_id for h in res.hits],
+            "retrieved_sections": [f"{h.doc_id}::{h.section}" for h in res.hits],
+            "recall_at_5": recall_at_k([h.doc_id for h in res.hits], case["expected_doc_ids"], k=5),
+            "section_recall_at_5": recall_at_k([f"{h.doc_id}::{h.section}" for h in res.hits],
+                                               case["expected_sections"], k=5),
+            "section_rr": reciprocal_rank([f"{h.doc_id}::{h.section}" for h in res.hits],
+                                          case["expected_sections"]),
+            "latency_ms": round(latency_ms, 1),
+            "cost_usd": ans.usage.cost_usd if ans.usage else 0.0,
+            "_context": "\n\n".join(h.text for h in res.hits),
+        })
+        print(f"  [{i:>2}/{len(cases)}] {case['id']} abstain={ans.abstain!s:<5} {latency_ms:6.0f} ms")
+
+    _judge(rows, llm, settings.judge_model)
+    for r in rows:
+        r.pop("_context")
+    return {"summary": _summarise(name, rows, settings), "rows": rows}
+
+
+def _judge(rows: list[dict], llm, model: str) -> None:
+    """Grade answered cases in parallel. Abstentions are scored without the judge."""
+
+    def grade(r):
+        if r["abstained"]:
+            r.update(faithful=None, correct=int(r["should_abstain"]), judge_reason="abstained")
+            return
+        if r["should_abstain"]:
+            # answered something it should have refused; still check it isn't invented
+            j = judge_answer(r["question"], "", r["_context"], r["answer"], llm, model)
+            r.update(faithful=j.faithful, correct=0, judge_reason="answered but should abstain; " + j.reason,
+                     judge_error=j.error)
+            return
+        j = judge_answer(r["question"], r["reference"], r["_context"], r["answer"], llm, model)
+        r.update(faithful=j.faithful, correct=j.correct, judge_reason=j.reason, judge_error=j.error)
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(grade, rows))
+
+
+def _summarise(name: str, rows: list[dict], settings) -> dict:
+    def defined(key):
+        return [r[key] for r in rows if r[key] is not None]
+
+    recalls = defined("recall_at_5")
+    faithful = [r["faithful"] for r in rows if r["faithful"] is not None]
+    latencies = [r["latency_ms"] for r in rows]
+    by_cat = defaultdict(list)
+    for r in rows:
+        by_cat[r["category"]].append(r["correct"])
+    return {
+        "config": name,
+        "label": CONFIGS.get(name, {}).get("label", name),
+        "n": len(rows),
+        "recall_at_5": round(mean(recalls), 3),
+        "section_recall_at_5": round(mean(defined("section_recall_at_5")), 3),
+        "section_mrr": round(mean(defined("section_rr")), 3),
+        "faithfulness": round(mean(faithful), 3),
+        "answer_accuracy": round(mean([r["correct"] for r in rows]), 3),
+        "abstain_accuracy": round(abstain_accuracy([r["abstained"] for r in rows],
+                                                   [r["should_abstain"] for r in rows]), 3),
+        "accuracy_by_category": {c: round(mean(v), 3) for c, v in sorted(by_cat.items())},
+        "p50_latency_ms": round(percentile(latencies, 50)),
+        "p95_latency_ms": round(percentile(latencies, 95)),
+        "cost_per_1k_usd": round(sum(r["cost_usd"] for r in rows) / len(rows) * 1000, 2),
+        "judge_errors": sum(bool(r.get("judge_error")) for r in rows),
+        "llm_model": settings.llm_model,
+        "judge_model": settings.judge_model,
+    }
+
+
+def table() -> str:
+    lines = [
+        "| Version | Doc recall@5 | Section recall@5 | Section MRR | Faithfulness | Answer accuracy "
+        "| Abstain accuracy | p50 / p95 latency | Cost / 1k questions |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for name in TABLE_ORDER:
+        path = RESULTS_DIR / f"{name}.json"
+        if not path.exists():
+            continue
+        s = json.loads(path.read_text())["summary"]
+        lines.append(
+            f"| {s['label']} | {s['recall_at_5']:.2f} | {s['section_recall_at_5']:.2f} | "
+            f"{s['section_mrr']:.2f} | {s['faithfulness']:.2f} | {s['answer_accuracy']:.2f} | "
+            f"{s['abstain_accuracy']:.2f} | {s['p50_latency_ms'] / 1000:.1f} s / {s['p95_latency_ms'] / 1000:.1f} s | "
+            f"${s['cost_per_1k_usd']:.2f} |"
+        )
+    return "\n".join(lines)
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--config", choices=sorted(CONFIGS))
+    p.add_argument("--limit", type=int)
+    p.add_argument("--table", action="store_true")
+    args = p.parse_args()
+
+    if args.table:
+        print(table())
+        return
+    if not args.config:
+        p.error("--config or --table required")
+
+    result = run_config(args.config, args.limit)
+    RESULTS_DIR.mkdir(exist_ok=True)
+    out = RESULTS_DIR / f"{args.config}.json"
+    out.write_text(json.dumps(result, indent=2))
+    print(json.dumps(result["summary"], indent=2))
+    print(f"saved {out}")
+
+
+if __name__ == "__main__":
+    main()

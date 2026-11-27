@@ -8,11 +8,10 @@ import sys
 
 from policyassist.config import get_settings
 from policyassist.db import connect
-from policyassist.generation.answer import generate_answer
 from policyassist.ingest.embed import Embedder
 from policyassist.llm import LiteLLMClient
 from policyassist.retrieval.rerank import Reranker
-from policyassist.retrieval.search import retrieve
+from policyassist.rag import answer_question
 from policyassist.users import get_user
 
 
@@ -28,8 +27,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     settings = get_settings()
-    hits = retrieve(connect(), args.question, user.groups, Embedder(), Reranker(), mode="hybrid", top_n=5)
-    ans = generate_answer(args.question, hits, LiteLLMClient(), model=settings.llm_model)
+    ans = answer_question(connect(), args.question, user.groups, Embedder(), Reranker(),
+                          LiteLLMClient(), model=settings.llm_model).answer
 
     print(ans.answer)
     for c in ans.citations:

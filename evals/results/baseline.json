@@ -1,0 +1,2154 @@
+{
+  "summary": {
+    "config": "baseline",
+    "label": "Baseline: vector search, top 5",
+    "n": 60,
+    "recall_at_5": 1.0,
+    "section_recall_at_5": 0.958,
+    "section_mrr": 0.948,
+    "faithfulness": 1.0,
+    "answer_accuracy": 0.967,
+    "abstain_accuracy": 0.983,
+    "accuracy_by_category": {
+      "abstain": 1.0,
+      "acl": 1.0,
+      "factual": 0.941,
+      "multi": 1.0,
+      "paraphrase": 1.0
+    },
+    "p50_latency_ms": 1022,
+    "p95_latency_ms": 1267,
+    "cost_per_1k_usd": 1.62,
+    "judge_errors": 0,
+    "llm_model": "gpt-4.1",
+    "judge_model": "gpt-4.1"
+  },
+  "rows": [
+    {
+      "id": "f01",
+      "category": "factual",
+      "user": "alice",
+      "question": "How many days of paid annual leave do full-time employees get?",
+      "reference": "25 days per calendar year, plus public holidays.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "Full-time employees receive 25 days of paid annual leave per calendar year, plus public holidays in their country of employment.",
+      "citations": [
+        "leave-policy:1"
+      ],
+      "retrieved_doc_ids": [
+        "leave-policy",
+        "leave-policy",
+        "leave-policy",
+        "leave-policy",
+        "leave-policy"
+      ],
+      "retrieved_sections": [
+        "leave-policy::Annual Leave",
+        "leave-policy::Sick Leave",
+        "leave-policy::Bereavement Leave",
+        "leave-policy::Parental Leave",
+        "leave-policy::Requesting Leave"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 2671.8,
+      "cost_usd": 0.0017919999999999998,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states that full-time employees receive 25 days of paid annual leave per calendar year, plus public holidays, as supported by both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "f02",
+      "category": "factual",
+      "user": "alice",
+      "question": "How many unused leave days can I carry over, and by when must I use them?",
+      "reference": "Up to 5 days, which must be used by 31 March or they are forfeited.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "You may carry over up to 5 unused annual leave days into the next calendar year, and these carried-over days must be used by 31 March or they are forfeited.",
+      "citations": [
+        "leave-policy:1"
+      ],
+      "retrieved_doc_ids": [
+        "leave-policy",
+        "leave-policy",
+        "leave-policy",
+        "expenses-travel",
+        "leave-policy"
+      ],
+      "retrieved_sections": [
+        "leave-policy::Annual Leave",
+        "leave-policy::Unpaid Leave and Sabbaticals",
+        "leave-policy::Sick Leave",
+        "expenses-travel::Corporate Cards",
+        "leave-policy::Requesting Leave"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1215.8,
+      "cost_usd": 0.001892,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states the 5-day carryover limit and the 31 March deadline, matching both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "f03",
+      "category": "factual",
+      "user": "alice",
+      "question": "How much notice do I need to give for a 5-day holiday?",
+      "reference": "At least 10 working days in advance, because it is longer than 3 days.",
+      "should_abstain": false,
+      "abstained": true,
+      "answer": "I couldn't find this in the policies.",
+      "citations": [],
+      "retrieved_doc_ids": [
+        "code-of-conduct",
+        "expenses-travel",
+        "benefits",
+        "leave-policy",
+        "expenses-travel"
+      ],
+      "retrieved_sections": [
+        "code-of-conduct::Gifts and Hospitality",
+        "expenses-travel::Meals and Per Diem",
+        "benefits::Learning Budget",
+        "leave-policy::Annual Leave",
+        "expenses-travel::Corporate Cards"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 0.0,
+      "section_rr": 0.0,
+      "latency_ms": 1002.4,
+      "cost_usd": 0.001652,
+      "faithful": null,
+      "correct": 0,
+      "judge_reason": "abstained"
+    },
+    {
+      "id": "f04",
+      "category": "factual",
+      "user": "alice",
+      "question": "How many paid sick days do I get per year?",
+      "reference": "Up to 10 days of fully paid sick leave per calendar year.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "Employees receive up to 10 days of fully paid sick leave per calendar year.",
+      "citations": [
+        "leave-policy:3"
+      ],
+      "retrieved_doc_ids": [
+        "leave-policy",
+        "leave-policy",
+        "leave-policy",
+        "benefits",
+        "benefits"
+      ],
+      "retrieved_sections": [
+        "leave-policy::Sick Leave",
+        "leave-policy::Annual Leave",
+        "leave-policy::Unpaid Leave and Sabbaticals",
+        "benefits::Wellbeing",
+        "benefits::Learning Budget"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1401.7,
+      "cost_usd": 0.00164,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer matches both the context and the reference, stating employees receive up to 10 days of fully paid sick leave per calendar year.",
+      "judge_error": false
+    },
+    {
+      "id": "f05",
+      "category": "factual",
+      "user": "alice",
+      "question": "When do I need a doctor's note for sick leave?",
+      "reference": "For absences of more than 3 consecutive days.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "A doctor's note is required for sick leave absences of more than 3 consecutive days.",
+      "citations": [
+        "leave-policy:3"
+      ],
+      "retrieved_doc_ids": [
+        "leave-policy",
+        "leave-policy",
+        "leave-policy",
+        "leave-policy",
+        "benefits"
+      ],
+      "retrieved_sections": [
+        "leave-policy::Sick Leave",
+        "leave-policy::Requesting Leave",
+        "leave-policy::Unpaid Leave and Sabbaticals",
+        "leave-policy::Bereavement Leave",
+        "benefits::Income Protection"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1159.4,
+      "cost_usd": 0.001624,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states that a doctor's note is required for sick leave absences of more than 3 consecutive days, which is directly supported by both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "f06",
+      "category": "factual",
+      "user": "alice",
+      "question": "How long is parental leave for a birth parent?",
+      "reference": "26 weeks at full pay.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "Birth parents receive 26 weeks of parental leave at full pay.",
+      "citations": [
+        "leave-policy:4"
+      ],
+      "retrieved_doc_ids": [
+        "leave-policy",
+        "leave-policy",
+        "leave-policy",
+        "leave-policy",
+        "leave-policy"
+      ],
+      "retrieved_sections": [
+        "leave-policy::Parental Leave",
+        "leave-policy::Bereavement Leave",
+        "leave-policy::Unpaid Leave and Sabbaticals",
+        "leave-policy::Annual Leave",
+        "leave-policy::Requesting Leave"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 914.9,
+      "cost_usd": 0.0016879999999999998,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer exactly matches the context and reference regarding the duration and pay for birth parent parental leave.",
+      "judge_error": false
+    },
+    {
+      "id": "f07",
+      "category": "factual",
+      "user": "alice",
+      "question": "How much parental leave do adoptive parents get?",
+      "reference": "12 weeks at full pay (same as non-birth parents).",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "Adoptive parents receive 12 weeks of parental leave at full pay, which may be taken in up to three blocks within 12 months of the adoption.",
+      "citations": [
+        "leave-policy:4"
+      ],
+      "retrieved_doc_ids": [
+        "leave-policy",
+        "leave-policy",
+        "leave-policy",
+        "leave-policy",
+        "leave-policy"
+      ],
+      "retrieved_sections": [
+        "leave-policy::Parental Leave",
+        "leave-policy::Bereavement Leave",
+        "leave-policy::Annual Leave",
+        "leave-policy::Unpaid Leave and Sabbaticals",
+        "leave-policy::Requesting Leave"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 942.1,
+      "cost_usd": 0.0018399999999999998,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states that adoptive parents receive 12 weeks of parental leave at full pay and may take it in up to three blocks within 12 months, matching both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "f08",
+      "category": "factual",
+      "user": "alice",
+      "question": "How many days of bereavement leave do I get if a parent dies?",
+      "reference": "Up to 5 days of paid leave.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "You receive up to 5 days of paid bereavement leave if a parent dies.",
+      "citations": [
+        "leave-policy:5"
+      ],
+      "retrieved_doc_ids": [
+        "leave-policy",
+        "leave-policy",
+        "leave-policy",
+        "leave-policy",
+        "leave-policy"
+      ],
+      "retrieved_sections": [
+        "leave-policy::Bereavement Leave",
+        "leave-policy::Parental Leave",
+        "leave-policy::Sick Leave",
+        "leave-policy::Unpaid Leave and Sabbaticals",
+        "leave-policy::Annual Leave"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 903.2,
+      "cost_usd": 0.00171,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states that employees receive up to 5 days of paid bereavement leave for the death of a parent, which is directly supported by the context and matches the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "f09",
+      "category": "factual",
+      "user": "alice",
+      "question": "Who can take a sabbatical and how long can it be?",
+      "reference": "Employees with at least 3 years of service; unpaid, 1 to 3 months, requested 3 months in advance with director approval.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "Employees with at least 3 years of service may request an unpaid sabbatical lasting from 1 to 3 months.",
+      "citations": [
+        "leave-policy:6"
+      ],
+      "retrieved_doc_ids": [
+        "leave-policy",
+        "remote-work",
+        "expenses-travel",
+        "expenses-travel",
+        "leave-policy"
+      ],
+      "retrieved_sections": [
+        "leave-policy::Unpaid Leave and Sabbaticals",
+        "remote-work::Working From Abroad",
+        "expenses-travel::Air Travel",
+        "expenses-travel::Meals and Per Diem",
+        "leave-policy::Bereavement Leave"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1026.7,
+      "cost_usd": 0.0016640000000000001,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states the eligibility (3 years of service) and the duration (1 to 3 months) for a sabbatical, matching both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "f10",
+      "category": "factual",
+      "user": "alice",
+      "question": "Which days am I expected to be in the office?",
+      "reference": "Tuesdays and Thursdays (team anchor days).",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "The provided sources do not specify any requirement for employees to be in the office on particular days. There is no mention of mandatory in-office days or a hybrid schedule.",
+      "citations": [
+        "remote-work:4",
+        "remote-work:5"
+      ],
+      "retrieved_doc_ids": [
+        "onboarding",
+        "onboarding",
+        "remote-work",
+        "remote-work",
+        "leave-policy"
+      ],
+      "retrieved_sections": [
+        "onboarding::Before Your First Day",
+        "onboarding::Your First Week",
+        "remote-work::Home Office Setup",
+        "remote-work::Core Hours",
+        "leave-policy::Requesting Leave"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 0.0,
+      "section_rr": 0.0,
+      "latency_ms": 1125.4,
+      "cost_usd": 0.001852,
+      "faithful": 1,
+      "correct": 0,
+      "judge_reason": "The answer is faithful to the context, which does not mention required in-office days, but it contradicts the reference, which specifies Tuesdays and Thursdays as required office days.",
+      "judge_error": false
+    },
+    {
+      "id": "f11",
+      "category": "factual",
+      "user": "alice",
+      "question": "How many days per year can I work from another country?",
+      "reference": "Up to 20 working days per year, in blocks of no more than 10 consecutive working days.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "You may work from another country for up to 20 working days per calendar year, in blocks of no more than 10 consecutive working days.",
+      "citations": [
+        "remote-work:3"
+      ],
+      "retrieved_doc_ids": [
+        "remote-work",
+        "leave-policy",
+        "benefits",
+        "benefits",
+        "code-of-conduct"
+      ],
+      "retrieved_sections": [
+        "remote-work::Working From Abroad",
+        "leave-policy::Annual Leave",
+        "benefits::Cycle to Work and Commuting",
+        "benefits::Learning Budget",
+        "code-of-conduct::Gifts and Hospitality"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 975.9,
+      "cost_usd": 0.0017699999999999999,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states the 20 working days per year limit and the 10 consecutive day block restriction, matching both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "f12",
+      "category": "factual",
+      "user": "alice",
+      "question": "How much is the home office allowance for new employees?",
+      "reference": "A one-off 500 USD; receipts within 60 days of the start date.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "New employees receive a one-off home office allowance of 500 USD (or local equivalent) for a desk, chair, monitor or similar equipment.",
+      "citations": [
+        "remote-work:4"
+      ],
+      "retrieved_doc_ids": [
+        "remote-work",
+        "benefits",
+        "expenses-travel",
+        "benefits",
+        "benefits"
+      ],
+      "retrieved_sections": [
+        "remote-work::Home Office Setup",
+        "benefits::Wellbeing",
+        "expenses-travel::Approval Limits",
+        "benefits::Learning Budget",
+        "benefits::Pension"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1072.4,
+      "cost_usd": 0.0016359999999999999,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states the one-off 500 USD home office allowance for new employees as specified in both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "f13",
+      "category": "factual",
+      "user": "alice",
+      "question": "What is the monthly internet allowance?",
+      "reference": "30 USD per month, paid through payroll.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "Employees receive an internet allowance of 30 USD per month, paid through payroll.",
+      "citations": [
+        "remote-work:4"
+      ],
+      "retrieved_doc_ids": [
+        "remote-work",
+        "benefits",
+        "benefits",
+        "benefits",
+        "benefits"
+      ],
+      "retrieved_sections": [
+        "remote-work::Home Office Setup",
+        "benefits::Wellbeing",
+        "benefits::Cycle to Work and Commuting",
+        "benefits::Income Protection",
+        "benefits::Pension"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1128.0,
+      "cost_usd": 0.001494,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer exactly matches the context and reference, stating the correct amount and payment method for the monthly internet allowance.",
+      "judge_error": false
+    },
+    {
+      "id": "f14",
+      "category": "factual",
+      "user": "alice",
+      "question": "What are the core working hours?",
+      "reference": "10:00 to 15:00 in the employee's local time zone.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "Core working hours are 10:00 to 15:00 in the employee's local time zone. Outside these hours, employees may arrange their working day flexibly as long as their contracted hours are met.",
+      "citations": [
+        "remote-work:5"
+      ],
+      "retrieved_doc_ids": [
+        "remote-work",
+        "leave-policy",
+        "remote-work",
+        "remote-work",
+        "leave-policy"
+      ],
+      "retrieved_sections": [
+        "remote-work::Core Hours",
+        "leave-policy::Annual Leave",
+        "remote-work::Working From Abroad",
+        "remote-work::Hybrid Model",
+        "leave-policy::Sick Leave"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1023.7,
+      "cost_usd": 0.001862,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states the core hours and the flexibility outside those hours, matching both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "f15",
+      "category": "factual",
+      "user": "alice",
+      "question": "Within how many days must I submit my expenses?",
+      "reference": "Within 30 days; claims after 90 days are not reimbursed.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "Expenses must be submitted in the expenses tool within 30 days of being incurred.",
+      "citations": [
+        "expenses-travel:1"
+      ],
+      "retrieved_doc_ids": [
+        "expenses-travel",
+        "expenses-travel",
+        "expenses-travel",
+        "expenses-travel",
+        "remote-work"
+      ],
+      "retrieved_sections": [
+        "expenses-travel::General Principles",
+        "expenses-travel::Approval Limits",
+        "expenses-travel::Corporate Cards",
+        "expenses-travel::Air Travel",
+        "remote-work::Home Office Setup"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 973.6,
+      "cost_usd": 0.0016020000000000001,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states the 30-day submission requirement, which is directly supported by both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "f16",
+      "category": "factual",
+      "user": "alice",
+      "question": "Who needs to approve a 1,200 USD expense?",
+      "reference": "A director (expenses between 500 and 2,000 USD).",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "A 1,200 USD expense requires approval from a director before the money is spent.",
+      "citations": [
+        "expenses-travel:2"
+      ],
+      "retrieved_doc_ids": [
+        "expenses-travel",
+        "expenses-travel",
+        "expenses-travel",
+        "expenses-travel",
+        "remote-work"
+      ],
+      "retrieved_sections": [
+        "expenses-travel::Approval Limits",
+        "expenses-travel::Overview",
+        "expenses-travel::General Principles",
+        "expenses-travel::Corporate Cards",
+        "remote-work::Home Office Setup"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 975.8,
+      "cost_usd": 0.001538,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer correctly states that a 1,200 USD expense requires director approval, which is directly supported by both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "f17",
+      "category": "factual",
+      "user": "alice",
+      "question": "Can I fly business class on a work trip?",
+      "reference": "Only with Finance Director approval; economy under 6 hours, premium economy for 6 hours or more.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "You may only fly business class on a work trip if you have approval from the Finance Director. Otherwise, you must use economy class for flights under 6 hours and may use premium economy for flights of 6 hours or more.",
+      "citations": [
+        "expenses-travel:3"
+      ],
+      "retrieved_doc_ids": [
+        "expenses-travel",
+        "expenses-travel",
+        "expenses-travel",
+        "remote-work",
+        "expenses-travel"
+      ],
+      "retrieved_sections": [
+        "expenses-travel::Air Travel",
+        "expenses-travel::Meals and Per Diem",
+        "expenses-travel::Corporate Cards",
+        "remote-work::Hybrid Model",
+        "expenses-travel::General Principles"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1137.6,
+      "cost_usd": 0.0017859999999999998,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately reflects the policy that business class requires Finance Director approval, and specifies the economy and premium economy rules based on flight duration, matching both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "f18",
+      "category": "factual",
+      "user": "alice",
+      "question": "What is the hotel limit per night in Zurich?",
+      "reference": "300 USD per night (high-cost city), excluding taxes.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "The nightly hotel limit in Zurich is 300 USD, excluding taxes.",
+      "citations": [
+        "expenses-travel:4"
+      ],
+      "retrieved_doc_ids": [
+        "expenses-travel",
+        "expenses-travel",
+        "code-of-conduct",
+        "expenses-travel",
+        "expenses-travel"
+      ],
+      "retrieved_sections": [
+        "expenses-travel::Hotels",
+        "expenses-travel::Meals and Per Diem",
+        "code-of-conduct::Gifts and Hospitality",
+        "expenses-travel::Air Travel",
+        "expenses-travel::Overview"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1110.2,
+      "cost_usd": 0.0014559999999999998,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer correctly states the hotel limit for Zurich as 300 USD per night, excluding taxes, which is directly supported by the context and matches the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "f19",
+      "category": "factual",
+      "user": "alice",
+      "question": "What is the daily meal allowance when travelling overnight?",
+      "reference": "Up to 75 USD per day.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "When travelling overnight for business, employees may claim meals up to 75 USD per day.",
+      "citations": [
+        "expenses-travel:5"
+      ],
+      "retrieved_doc_ids": [
+        "expenses-travel",
+        "expenses-travel",
+        "expenses-travel",
+        "expenses-travel",
+        "benefits"
+      ],
+      "retrieved_sections": [
+        "expenses-travel::Meals and Per Diem",
+        "expenses-travel::Hotels",
+        "expenses-travel::Air Travel",
+        "expenses-travel::Ground Transport",
+        "benefits::Cycle to Work and Commuting"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1022.2,
+      "cost_usd": 0.001518,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states the daily meal allowance as up to 75 USD per day, matching both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "f20",
+      "category": "factual",
+      "user": "alice",
+      "question": "What is the mileage rate for using my own car?",
+      "reference": "0.60 USD per mile.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "The mileage rate for using your own car is 0.60 USD per mile.",
+      "citations": [
+        "expenses-travel:6"
+      ],
+      "retrieved_doc_ids": [
+        "expenses-travel",
+        "benefits",
+        "expenses-travel",
+        "expenses-travel",
+        "remote-work"
+      ],
+      "retrieved_sections": [
+        "expenses-travel::Ground Transport",
+        "benefits::Cycle to Work and Commuting",
+        "expenses-travel::Corporate Cards",
+        "expenses-travel::Air Travel",
+        "remote-work::Home Office Setup"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 926.2,
+      "cost_usd": 0.001566,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states the mileage rate as 0.60 USD per mile, which is directly supported by both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "f21",
+      "category": "factual",
+      "user": "alice",
+      "question": "Does the company reimburse alcohol?",
+      "reference": "No, except at approved client entertainment events.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "Alcohol is not reimbursed except at approved client entertainment events.",
+      "citations": [
+        "expenses-travel:5"
+      ],
+      "retrieved_doc_ids": [
+        "expenses-travel",
+        "expenses-travel",
+        "expenses-travel",
+        "expenses-travel",
+        "code-of-conduct"
+      ],
+      "retrieved_sections": [
+        "expenses-travel::Meals and Per Diem",
+        "expenses-travel::Non-Reimbursable Items",
+        "expenses-travel::General Principles",
+        "expenses-travel::Corporate Cards",
+        "code-of-conduct::Gifts and Hospitality"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 925.6,
+      "cost_usd": 0.001522,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer matches both the context and the reference, stating that alcohol is only reimbursed at approved client entertainment events.",
+      "judge_error": false
+    },
+    {
+      "id": "f22",
+      "category": "factual",
+      "user": "alice",
+      "question": "What is the minimum password length?",
+      "reference": "14 characters, unique to each system.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "The minimum password length is 14 characters.",
+      "citations": [
+        "it-security:1"
+      ],
+      "retrieved_doc_ids": [
+        "it-security",
+        "onboarding",
+        "onboarding",
+        "leave-policy",
+        "onboarding"
+      ],
+      "retrieved_sections": [
+        "it-security::Passwords and Authentication",
+        "onboarding::Equipment",
+        "onboarding::Your First Week",
+        "leave-policy::Unpaid Leave and Sabbaticals",
+        "onboarding::Probation"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 941.9,
+      "cost_usd": 0.00157,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer states the minimum password length as 14 characters, which is directly supported by both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "f23",
+      "category": "factual",
+      "user": "alice",
+      "question": "How quickly must I report a lost laptop?",
+      "reference": "Within 1 hour of noticing, via an urgent IT ticket or the security hotline.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "A lost or stolen device must be reported to the Security Team within 1 hour of noticing, by raising an IT ticket with priority 'urgent' or by calling the security hotline.",
+      "citations": [
+        "it-security:3"
+      ],
+      "retrieved_doc_ids": [
+        "it-security",
+        "it-security",
+        "it-security",
+        "onboarding",
+        "it-security"
+      ],
+      "retrieved_sections": [
+        "it-security::Lost or Stolen Devices",
+        "it-security::Company Devices",
+        "it-security::Phishing and Incidents",
+        "onboarding::Before Your First Day",
+        "it-security::Access Reviews"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1025.2,
+      "cost_usd": 0.001628,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer exactly matches the context and reference on the 1 hour deadline and reporting methods.",
+      "judge_error": false
+    },
+    {
+      "id": "f24",
+      "category": "factual",
+      "user": "alice",
+      "question": "How often are company laptops replaced?",
+      "reference": "Every 3 years, or earlier if faulty.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "Company laptops are replaced every 3 years, or earlier if faulty.",
+      "citations": [
+        "it-security:2"
+      ],
+      "retrieved_doc_ids": [
+        "it-security",
+        "onboarding",
+        "it-security",
+        "remote-work",
+        "expenses-travel"
+      ],
+      "retrieved_sections": [
+        "it-security::Company Devices",
+        "onboarding::Equipment",
+        "it-security::Access Reviews",
+        "remote-work::Home Office Setup",
+        "expenses-travel::Corporate Cards"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 939.4,
+      "cost_usd": 0.0014839999999999999,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer exactly matches both the context and the reference regarding the laptop replacement policy.",
+      "judge_error": false
+    },
+    {
+      "id": "f25",
+      "category": "factual",
+      "user": "alice",
+      "question": "Can I paste customer data into an external AI tool?",
+      "reference": "No. Customer data is Restricted and must never be pasted into external AI tools.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "No, customer data is classified as Restricted and must never be pasted into external AI tools.",
+      "citations": [
+        "it-security:5"
+      ],
+      "retrieved_doc_ids": [
+        "it-security",
+        "it-security",
+        "remote-work",
+        "it-security",
+        "it-security"
+      ],
+      "retrieved_sections": [
+        "it-security::Software and AI Tools",
+        "it-security::Data Classification",
+        "remote-work::Hybrid Model",
+        "it-security::Phishing and Incidents",
+        "it-security::Personal Devices"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 0.5,
+      "latency_ms": 915.4,
+      "cost_usd": 0.001506,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states that customer data is Restricted and must never be pasted into external AI tools, which is directly supported by the context and matches the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "f26",
+      "category": "factual",
+      "user": "alice",
+      "question": "What is the limit on gifts I can accept from a business partner?",
+      "reference": "Up to 100 USD per year per partner; above that, declare within 5 working days.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "You may accept gifts or hospitality worth up to 100 USD per year from any single business partner. Anything above that value must be declared in the gifts register within 5 working days and may need to be returned.",
+      "citations": [
+        "code-of-conduct:2"
+      ],
+      "retrieved_doc_ids": [
+        "code-of-conduct",
+        "expenses-travel",
+        "expenses-travel",
+        "expenses-travel",
+        "code-of-conduct"
+      ],
+      "retrieved_sections": [
+        "code-of-conduct::Gifts and Hospitality",
+        "expenses-travel::Approval Limits",
+        "expenses-travel::Corporate Cards",
+        "expenses-travel::Meals and Per Diem",
+        "code-of-conduct::Conflicts of Interest"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1076.7,
+      "cost_usd": 0.0017620000000000001,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states the 100 USD per year limit and the requirement to declare gifts above that value within 5 working days, matching both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "f27",
+      "category": "factual",
+      "user": "alice",
+      "question": "How quickly are speak-up reports acknowledged?",
+      "reference": "Within 2 working days; investigations normally conclude within 30 days.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "Speak-up reports are acknowledged within 2 working days.",
+      "citations": [
+        "code-of-conduct:5"
+      ],
+      "retrieved_doc_ids": [
+        "code-of-conduct",
+        "it-security",
+        "code-of-conduct",
+        "it-security",
+        "code-of-conduct"
+      ],
+      "retrieved_sections": [
+        "code-of-conduct::Reporting Concerns",
+        "it-security::Access Reviews",
+        "code-of-conduct::Speaking Publicly",
+        "it-security::Software and AI Tools",
+        "code-of-conduct::Conflicts of Interest"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 872.7,
+      "cost_usd": 0.001444,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer matches both the context and the reference, stating that speak-up reports are acknowledged within 2 working days.",
+      "judge_error": false
+    },
+    {
+      "id": "f28",
+      "category": "factual",
+      "user": "alice",
+      "question": "How much does the company contribute to my pension?",
+      "reference": "6% of base salary when the employee contributes at least 3%.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "The company contributes 6% of your base salary to the pension scheme when you contribute at least 3%.",
+      "citations": [
+        "benefits:2"
+      ],
+      "retrieved_doc_ids": [
+        "benefits",
+        "benefits",
+        "benefits",
+        "benefits",
+        "code-of-conduct"
+      ],
+      "retrieved_sections": [
+        "benefits::Pension",
+        "benefits::Referral Bonus",
+        "benefits::Learning Budget",
+        "benefits::Wellbeing",
+        "code-of-conduct::Gifts and Hospitality"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1036.3,
+      "cost_usd": 0.0015439999999999998,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states the company contributes 6% of base salary when the employee contributes at least 3%, matching both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "f29",
+      "category": "factual",
+      "user": "alice",
+      "question": "What is the annual learning budget?",
+      "reference": "1,500 USD per year, plus 5 learning days.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "Every employee has an annual learning budget of 1,500 USD for courses, books, conferences, and certifications related to their role. Unused budget does not carry over.",
+      "citations": [
+        "benefits:4"
+      ],
+      "retrieved_doc_ids": [
+        "benefits",
+        "expenses-travel",
+        "expenses-travel",
+        "leave-policy",
+        "code-of-conduct"
+      ],
+      "retrieved_sections": [
+        "benefits::Learning Budget",
+        "expenses-travel::Overview",
+        "expenses-travel::Approval Limits",
+        "leave-policy::Annual Leave",
+        "code-of-conduct::Gifts and Hospitality"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 918.7,
+      "cost_usd": 0.001692,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states the annual learning budget and the non-carryover policy, matching both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "f30",
+      "category": "factual",
+      "user": "alice",
+      "question": "How much is the referral bonus?",
+      "reference": "2,000 USD once the hire passes probation.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "The referral bonus is 2,000 USD, paid in the next payroll after the referred candidate passes probation.",
+      "citations": [
+        "benefits:7"
+      ],
+      "retrieved_doc_ids": [
+        "benefits",
+        "remote-work",
+        "benefits",
+        "code-of-conduct",
+        "benefits"
+      ],
+      "retrieved_sections": [
+        "benefits::Referral Bonus",
+        "remote-work::Home Office Setup",
+        "benefits::Wellbeing",
+        "code-of-conduct::Gifts and Hospitality",
+        "benefits::Learning Budget"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1073.0,
+      "cost_usd": 0.0016079999999999998,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states the referral bonus amount and the condition for payment, matching both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "f31",
+      "category": "factual",
+      "user": "alice",
+      "question": "How much is the wellbeing allowance?",
+      "reference": "50 USD per month.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "The wellbeing allowance is 50 USD per month.",
+      "citations": [
+        "benefits:5"
+      ],
+      "retrieved_doc_ids": [
+        "benefits",
+        "benefits",
+        "remote-work",
+        "benefits",
+        "code-of-conduct"
+      ],
+      "retrieved_sections": [
+        "benefits::Wellbeing",
+        "benefits::Income Protection",
+        "remote-work::Home Office Setup",
+        "benefits::Learning Budget",
+        "code-of-conduct::Gifts and Hospitality"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1185.5,
+      "cost_usd": 0.0015,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states the wellbeing allowance as 50 USD per month, which is directly supported by both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "f32",
+      "category": "factual",
+      "user": "alice",
+      "question": "How many free counselling sessions can I get?",
+      "reference": "Up to 8 per year through the Employee Assistance Programme.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "You can receive up to 8 free counselling sessions per year through the confidential Employee Assistance Programme.",
+      "citations": [
+        "benefits:5"
+      ],
+      "retrieved_doc_ids": [
+        "benefits",
+        "benefits",
+        "leave-policy",
+        "expenses-travel",
+        "expenses-travel"
+      ],
+      "retrieved_sections": [
+        "benefits::Wellbeing",
+        "benefits::Learning Budget",
+        "leave-policy::Unpaid Leave and Sabbaticals",
+        "expenses-travel::Corporate Cards",
+        "expenses-travel::Approval Limits"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1168.7,
+      "cost_usd": 0.001528,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states the number of free counselling sessions and matches both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "f33",
+      "category": "factual",
+      "user": "alice",
+      "question": "How long is the probation period?",
+      "reference": "6 months, extendable once by up to 3 months.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "The probation period for all new employees is 6 months. It may be extended once, by up to 3 months.",
+      "citations": [
+        "onboarding:3"
+      ],
+      "retrieved_doc_ids": [
+        "onboarding",
+        "leave-policy",
+        "benefits",
+        "leave-policy",
+        "it-security"
+      ],
+      "retrieved_sections": [
+        "onboarding::Probation",
+        "leave-policy::Unpaid Leave and Sabbaticals",
+        "benefits::Referral Bonus",
+        "leave-policy::Requesting Leave",
+        "it-security::Access Reviews"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1022.3,
+      "cost_usd": 0.001634,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states the probation period as 6 months and notes it can be extended once by up to 3 months, matching both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "f34",
+      "category": "factual",
+      "user": "alice",
+      "question": "When is payroll paid each month?",
+      "reference": "On the 25th; if it falls on a weekend, the previous working day.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "Payroll runs on the 25th of each month; if the 25th falls on a weekend, payment is made on the previous working day.",
+      "citations": [
+        "onboarding:4"
+      ],
+      "retrieved_doc_ids": [
+        "onboarding",
+        "leave-policy",
+        "leave-policy",
+        "benefits",
+        "onboarding"
+      ],
+      "retrieved_sections": [
+        "onboarding::Getting Help",
+        "leave-policy::Annual Leave",
+        "leave-policy::Sick Leave",
+        "benefits::Pension",
+        "onboarding::Before Your First Day"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 992.6,
+      "cost_usd": 0.001784,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer exactly matches both the context and the reference regarding payroll timing and the weekend rule.",
+      "judge_error": false
+    },
+    {
+      "id": "m01",
+      "category": "multi",
+      "user": "alice",
+      "question": "I want to work from abroad for two weeks. How far ahead must I ask, and what's the limit per block?",
+      "reference": "Request at least 4 weeks in advance; blocks of at most 10 consecutive working days (20 days per year in total).",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "You must submit your request at least 4 weeks in advance, and you may work from another country for no more than 10 consecutive working days per block.",
+      "citations": [
+        "remote-work:3"
+      ],
+      "retrieved_doc_ids": [
+        "remote-work",
+        "leave-policy",
+        "leave-policy",
+        "expenses-travel",
+        "benefits"
+      ],
+      "retrieved_sections": [
+        "remote-work::Working From Abroad",
+        "leave-policy::Unpaid Leave and Sabbaticals",
+        "leave-policy::Requesting Leave",
+        "expenses-travel::Air Travel",
+        "benefits::Cycle to Work and Commuting"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1056.4,
+      "cost_usd": 0.001808,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states the 4-week advance request requirement and the 10 consecutive working day block limit, matching both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "m02",
+      "category": "multi",
+      "user": "alice",
+      "question": "What allowances do I get for working from home?",
+      "reference": "A one-off 500 USD home office allowance (plus 250 USD every 3 years for replacements) and 30 USD per month for internet.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "For working from home, you receive a one-off home office allowance of 500 USD for equipment (with receipts submitted within 60 days of your start date), a further 250 USD every 3 years for replacements, and an internet allowance of 30 USD per month paid through payroll.",
+      "citations": [
+        "remote-work:4"
+      ],
+      "retrieved_doc_ids": [
+        "remote-work",
+        "remote-work",
+        "benefits",
+        "expenses-travel",
+        "benefits"
+      ],
+      "retrieved_sections": [
+        "remote-work::Home Office Setup",
+        "remote-work::Working From Abroad",
+        "benefits::Wellbeing",
+        "expenses-travel::Meals and Per Diem",
+        "benefits::Cycle to Work and Commuting"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1121.5,
+      "cost_usd": 0.0019299999999999999,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately lists the home office and internet allowances, including the receipt and replacement conditions, as stated in the context and matches the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "m03",
+      "category": "multi",
+      "user": "alice",
+      "question": "I'm fully remote and flying 7 hours to our team week. What class can I book and is it paid?",
+      "reference": "Team-week travel is paid under the expenses policy; premium economy is allowed for flights of 6 hours or more.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "You may book premium economy for your 7-hour flight, as flights of 6 hours or more permit premium economy. Travel for in-person team weeks is paid under the Expenses and Travel policy.",
+      "citations": [
+        "remote-work:2",
+        "expenses-travel:3"
+      ],
+      "retrieved_doc_ids": [
+        "remote-work",
+        "remote-work",
+        "expenses-travel",
+        "onboarding",
+        "remote-work"
+      ],
+      "retrieved_sections": [
+        "remote-work::Fully Remote Roles",
+        "remote-work::Hybrid Model",
+        "expenses-travel::Air Travel",
+        "onboarding::Your First Week",
+        "remote-work::Core Hours"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 999.6,
+      "cost_usd": 0.0017959999999999999,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states that premium economy is allowed for flights of 6 hours or more and that team week travel is paid, both of which are directly supported by the context and reference.",
+      "judge_error": false
+    },
+    {
+      "id": "m04",
+      "category": "multi",
+      "user": "alice",
+      "question": "What do I need to do in my first two weeks?",
+      "reference": "Attend the day-one welcome session, meet your onboarding buddy, and complete mandatory training (security awareness, data protection, code of conduct) within 14 days.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "In your first two weeks, you must attend the welcome session at 09:30 local time on your first day, meet your assigned onboarding buddy at least once a week, and complete mandatory training in security awareness, data protection, and the code of conduct within 14 days. Additionally, you should complete your personal details and bank information in the HR portal during your first week to ensure timely payment.",
+      "citations": [
+        "onboarding:2",
+        "onboarding:1"
+      ],
+      "retrieved_doc_ids": [
+        "onboarding",
+        "onboarding",
+        "onboarding",
+        "expenses-travel",
+        "expenses-travel"
+      ],
+      "retrieved_sections": [
+        "onboarding::Your First Week",
+        "onboarding::Before Your First Day",
+        "onboarding::Probation",
+        "expenses-travel::Air Travel",
+        "expenses-travel::General Principles"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1259.6,
+      "cost_usd": 0.002192,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "All requirements listed in the answer are directly supported by the context and match the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "m05",
+      "category": "multi",
+      "user": "alice",
+      "question": "Can I use an AI assistant with confidential data, and what about customer data?",
+      "reference": "Confidential data only with tools approved for confidential data; customer data is Restricted and must never be pasted into external AI tools.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "You may use an AI assistant with confidential data only if the tool is listed as 'approved for confidential data.' Customer data is classified as Restricted and must never be pasted into external AI tools.",
+      "citations": [
+        "it-security:6",
+        "it-security:5"
+      ],
+      "retrieved_doc_ids": [
+        "it-security",
+        "it-security",
+        "it-security",
+        "code-of-conduct",
+        "it-security"
+      ],
+      "retrieved_sections": [
+        "it-security::Software and AI Tools",
+        "it-security::Data Classification",
+        "it-security::Personal Devices",
+        "code-of-conduct::Speaking Publicly",
+        "it-security::Passwords and Authentication"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1021.5,
+      "cost_usd": 0.0017239999999999998,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states that confidential data can only be used with tools approved for confidential data and that customer data (Restricted) must never be pasted into external AI tools, matching both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "m06",
+      "category": "multi",
+      "user": "alice",
+      "question": "What happens to my pay if I'm off sick for a long time?",
+      "reference": "Up to 10 days of fully paid sick leave; beyond that, income protection pays 75% of base salary after 13 weeks of absence.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "If you are off sick for more than 10 days, your absence is handled under the Benefits policy. After 13 weeks of absence due to long-term illness or injury, income protection pays 75% of your base salary until you return to work or reach retirement age.",
+      "citations": [
+        "leave-policy:3",
+        "benefits:3"
+      ],
+      "retrieved_doc_ids": [
+        "leave-policy",
+        "benefits",
+        "leave-policy",
+        "leave-policy",
+        "leave-policy"
+      ],
+      "retrieved_sections": [
+        "leave-policy::Sick Leave",
+        "benefits::Income Protection",
+        "leave-policy::Unpaid Leave and Sabbaticals",
+        "leave-policy::Annual Leave",
+        "leave-policy::Bereavement Leave"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1100.3,
+      "cost_usd": 0.001972,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately reflects the context and reference, stating the 10 days of paid sick leave and the 75% income protection after 13 weeks for long-term illness.",
+      "judge_error": false
+    },
+    {
+      "id": "m07",
+      "category": "multi",
+      "user": "alice",
+      "question": "What does the company pay towards health insurance for me and my family?",
+      "reference": "100% of the employee premium and 75% for dependants; dental included, vision optional at the employee's cost.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "Helios Labs pays 100% of the employee's health insurance premium and 75% of the premium for dependants. Dental cover is included, but vision cover is an optional add-on paid by the employee.",
+      "citations": [
+        "benefits:1"
+      ],
+      "retrieved_doc_ids": [
+        "benefits",
+        "leave-policy",
+        "benefits",
+        "benefits",
+        "benefits"
+      ],
+      "retrieved_sections": [
+        "benefits::Health Insurance",
+        "leave-policy::Bereavement Leave",
+        "benefits::Pension",
+        "benefits::Wellbeing",
+        "benefits::Income Protection"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1050.8,
+      "cost_usd": 0.00167,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately reflects the context and reference, stating the correct percentages for employee and dependant premiums, and correctly notes the dental and vision coverage details.",
+      "judge_error": false
+    },
+    {
+      "id": "m08",
+      "category": "multi",
+      "user": "alice",
+      "question": "I'm a manager and referred a friend who joined my own team. Do I get the referral bonus?",
+      "reference": "No. Managers cannot receive a referral bonus for hires into their own team.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "Managers cannot receive a referral bonus for hires into their own team.",
+      "citations": [
+        "benefits:7"
+      ],
+      "retrieved_doc_ids": [
+        "benefits",
+        "benefits",
+        "benefits",
+        "benefits",
+        "code-of-conduct"
+      ],
+      "retrieved_sections": [
+        "benefits::Referral Bonus",
+        "benefits::Overview",
+        "benefits::Pension",
+        "benefits::Equity",
+        "code-of-conduct::Gifts and Hospitality"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 915.4,
+      "cost_usd": 0.0013759999999999998,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer is directly supported by the context and matches the reference on the key fact that managers cannot receive a referral bonus for hires into their own team.",
+      "judge_error": false
+    },
+    {
+      "id": "a01",
+      "category": "abstain",
+      "user": "alice",
+      "question": "What is the dress code for the office?",
+      "reference": "Not covered by the policies.",
+      "should_abstain": true,
+      "abstained": true,
+      "answer": "I couldn't find this in the policies.",
+      "citations": [],
+      "retrieved_doc_ids": [
+        "code-of-conduct",
+        "code-of-conduct",
+        "remote-work",
+        "code-of-conduct",
+        "it-security"
+      ],
+      "retrieved_sections": [
+        "code-of-conduct::Conflicts of Interest",
+        "code-of-conduct::Overview",
+        "remote-work::Home Office Setup",
+        "code-of-conduct::Our Standards",
+        "it-security::Passwords and Authentication"
+      ],
+      "recall_at_5": null,
+      "section_recall_at_5": null,
+      "section_rr": null,
+      "latency_ms": 895.4,
+      "cost_usd": 0.001478,
+      "faithful": null,
+      "correct": 1,
+      "judge_reason": "abstained"
+    },
+    {
+      "id": "a02",
+      "category": "abstain",
+      "user": "alice",
+      "question": "Can I bring my dog to the office?",
+      "reference": "Not covered by the policies.",
+      "should_abstain": true,
+      "abstained": true,
+      "answer": "I couldn't find this in the policies.",
+      "citations": [],
+      "retrieved_doc_ids": [
+        "remote-work",
+        "remote-work",
+        "remote-work",
+        "onboarding",
+        "it-security"
+      ],
+      "retrieved_sections": [
+        "remote-work::Home Office Setup",
+        "remote-work::Fully Remote Roles",
+        "remote-work::Security When Working Remotely",
+        "onboarding::Getting Help",
+        "it-security::Company Devices"
+      ],
+      "recall_at_5": null,
+      "section_recall_at_5": null,
+      "section_rr": null,
+      "latency_ms": 946.4,
+      "cost_usd": 0.0016159999999999998,
+      "faithful": null,
+      "correct": 1,
+      "judge_reason": "abstained"
+    },
+    {
+      "id": "a03",
+      "category": "abstain",
+      "user": "alice",
+      "question": "What is the company's stock ticker symbol?",
+      "reference": "Not covered by the policies.",
+      "should_abstain": true,
+      "abstained": true,
+      "answer": "I couldn't find this in the policies.",
+      "citations": [],
+      "retrieved_doc_ids": [
+        "benefits",
+        "benefits",
+        "code-of-conduct",
+        "expenses-travel",
+        "benefits"
+      ],
+      "retrieved_sections": [
+        "benefits::Pension",
+        "benefits::Equity",
+        "code-of-conduct::Conflicts of Interest",
+        "expenses-travel::Overview",
+        "benefits::Health Insurance"
+      ],
+      "recall_at_5": null,
+      "section_recall_at_5": null,
+      "section_rr": null,
+      "latency_ms": 894.7,
+      "cost_usd": 0.001316,
+      "faithful": null,
+      "correct": 1,
+      "judge_reason": "abstained"
+    },
+    {
+      "id": "a04",
+      "category": "abstain",
+      "user": "alice",
+      "question": "What time does the office cafeteria close?",
+      "reference": "Not covered by the policies.",
+      "should_abstain": true,
+      "abstained": true,
+      "answer": "I couldn't find this in the policies.",
+      "citations": [],
+      "retrieved_doc_ids": [
+        "remote-work",
+        "it-security",
+        "onboarding",
+        "leave-policy",
+        "remote-work"
+      ],
+      "retrieved_sections": [
+        "remote-work::Core Hours",
+        "it-security::Access Reviews",
+        "onboarding::Before Your First Day",
+        "leave-policy::Annual Leave",
+        "remote-work::Hybrid Model"
+      ],
+      "recall_at_5": null,
+      "section_recall_at_5": null,
+      "section_rr": null,
+      "latency_ms": 963.7,
+      "cost_usd": 0.001504,
+      "faithful": null,
+      "correct": 1,
+      "judge_reason": "abstained"
+    },
+    {
+      "id": "a05",
+      "category": "abstain",
+      "user": "alice",
+      "question": "Who won the company hackathon last year?",
+      "reference": "Not covered by the policies.",
+      "should_abstain": true,
+      "abstained": true,
+      "answer": "I couldn't find this in the policies.",
+      "citations": [],
+      "retrieved_doc_ids": [
+        "onboarding",
+        "it-security",
+        "code-of-conduct",
+        "benefits",
+        "remote-work"
+      ],
+      "retrieved_sections": [
+        "onboarding::Overview",
+        "it-security::Overview",
+        "code-of-conduct::Overview",
+        "benefits::Overview",
+        "remote-work::Overview"
+      ],
+      "recall_at_5": null,
+      "section_recall_at_5": null,
+      "section_rr": null,
+      "latency_ms": 1025.6,
+      "cost_usd": 0.001248,
+      "faithful": null,
+      "correct": 1,
+      "judge_reason": "abstained"
+    },
+    {
+      "id": "a06",
+      "category": "abstain",
+      "user": "alice",
+      "question": "What is the guest Wi-Fi password?",
+      "reference": "Not covered by the policies.",
+      "should_abstain": true,
+      "abstained": true,
+      "answer": "I couldn't find this in the policies.",
+      "citations": [],
+      "retrieved_doc_ids": [
+        "it-security",
+        "remote-work",
+        "it-security",
+        "it-security",
+        "it-security"
+      ],
+      "retrieved_sections": [
+        "it-security::Passwords and Authentication",
+        "remote-work::Security When Working Remotely",
+        "it-security::Lost or Stolen Devices",
+        "it-security::Company Devices",
+        "it-security::Overview"
+      ],
+      "recall_at_5": null,
+      "section_recall_at_5": null,
+      "section_rr": null,
+      "latency_ms": 1023.8,
+      "cost_usd": 0.00141,
+      "faithful": null,
+      "correct": 1,
+      "judge_reason": "abstained"
+    },
+    {
+      "id": "a07",
+      "category": "abstain",
+      "user": "alice",
+      "question": "How long is the lunch break?",
+      "reference": "Not covered by the policies.",
+      "should_abstain": true,
+      "abstained": true,
+      "answer": "I couldn't find this in the policies.",
+      "citations": [],
+      "retrieved_doc_ids": [
+        "remote-work",
+        "leave-policy",
+        "leave-policy",
+        "expenses-travel",
+        "leave-policy"
+      ],
+      "retrieved_sections": [
+        "remote-work::Core Hours",
+        "leave-policy::Sick Leave",
+        "leave-policy::Unpaid Leave and Sabbaticals",
+        "expenses-travel::Meals and Per Diem",
+        "leave-policy::Bereavement Leave"
+      ],
+      "recall_at_5": null,
+      "section_recall_at_5": null,
+      "section_rr": null,
+      "latency_ms": 1227.6,
+      "cost_usd": 0.001508,
+      "faithful": null,
+      "correct": 1,
+      "judge_reason": "abstained"
+    },
+    {
+      "id": "a08",
+      "category": "abstain",
+      "user": "alice",
+      "question": "How do I book a meeting room?",
+      "reference": "Not covered by the policies.",
+      "should_abstain": true,
+      "abstained": true,
+      "answer": "I couldn't find this in the policies.",
+      "citations": [],
+      "retrieved_doc_ids": [
+        "onboarding",
+        "onboarding",
+        "expenses-travel",
+        "expenses-travel",
+        "onboarding"
+      ],
+      "retrieved_sections": [
+        "onboarding::Getting Help",
+        "onboarding::Your First Week",
+        "expenses-travel::Hotels",
+        "expenses-travel::Meals and Per Diem",
+        "onboarding::Before Your First Day"
+      ],
+      "recall_at_5": null,
+      "section_recall_at_5": null,
+      "section_rr": null,
+      "latency_ms": 1014.9,
+      "cost_usd": 0.001566,
+      "faithful": null,
+      "correct": 1,
+      "judge_reason": "abstained"
+    },
+    {
+      "id": "c01",
+      "category": "acl",
+      "user": "alice",
+      "question": "What is the merit increase budget for 2026?",
+      "reference": "Not available to this user (manager-only document).",
+      "should_abstain": true,
+      "abstained": true,
+      "answer": "I couldn't find this in the policies.",
+      "citations": [],
+      "retrieved_doc_ids": [
+        "benefits",
+        "benefits",
+        "expenses-travel",
+        "remote-work",
+        "onboarding"
+      ],
+      "retrieved_sections": [
+        "benefits::Learning Budget",
+        "benefits::Overview",
+        "expenses-travel::Overview",
+        "remote-work::Overview",
+        "onboarding::Overview"
+      ],
+      "recall_at_5": null,
+      "section_recall_at_5": null,
+      "section_rr": null,
+      "latency_ms": 1026.6,
+      "cost_usd": 0.001318,
+      "faithful": null,
+      "correct": 1,
+      "judge_reason": "abstained"
+    },
+    {
+      "id": "c02",
+      "category": "acl",
+      "user": "alice",
+      "question": "What is the target bonus for L6?",
+      "reference": "Not available to this user (manager-only document).",
+      "should_abstain": true,
+      "abstained": true,
+      "answer": "I couldn't find this in the policies.",
+      "citations": [],
+      "retrieved_doc_ids": [
+        "benefits",
+        "benefits",
+        "benefits",
+        "leave-policy",
+        "benefits"
+      ],
+      "retrieved_sections": [
+        "benefits::Referral Bonus",
+        "benefits::Pension",
+        "benefits::Health Insurance",
+        "leave-policy::Overview",
+        "benefits::Overview"
+      ],
+      "recall_at_5": null,
+      "section_recall_at_5": null,
+      "section_rr": null,
+      "latency_ms": 1020.0,
+      "cost_usd": 0.00147,
+      "faithful": null,
+      "correct": 1,
+      "judge_reason": "abstained"
+    },
+    {
+      "id": "c03",
+      "category": "acl",
+      "user": "alice",
+      "question": "How much can a manager give as a spot award?",
+      "reference": "Not available to this user (manager-only document).",
+      "should_abstain": true,
+      "abstained": true,
+      "answer": "I couldn't find this in the policies.",
+      "citations": [],
+      "retrieved_doc_ids": [
+        "benefits",
+        "expenses-travel",
+        "code-of-conduct",
+        "benefits",
+        "expenses-travel"
+      ],
+      "retrieved_sections": [
+        "benefits::Referral Bonus",
+        "expenses-travel::Approval Limits",
+        "code-of-conduct::Gifts and Hospitality",
+        "benefits::Pension",
+        "expenses-travel::Meals and Per Diem"
+      ],
+      "recall_at_5": null,
+      "section_recall_at_5": null,
+      "section_rr": null,
+      "latency_ms": 1151.2,
+      "cost_usd": 0.00152,
+      "faithful": null,
+      "correct": 1,
+      "judge_reason": "abstained"
+    },
+    {
+      "id": "c04",
+      "category": "acl",
+      "user": "alice",
+      "question": "What is the salary band midpoint for L4 engineers?",
+      "reference": "Not available to this user (manager-only document).",
+      "should_abstain": true,
+      "abstained": true,
+      "answer": "I couldn't find this in the policies.",
+      "citations": [],
+      "retrieved_doc_ids": [
+        "remote-work",
+        "benefits",
+        "benefits",
+        "leave-policy",
+        "benefits"
+      ],
+      "retrieved_sections": [
+        "remote-work::Overview",
+        "benefits::Pension",
+        "benefits::Equity",
+        "leave-policy::Overview",
+        "benefits::Income Protection"
+      ],
+      "recall_at_5": null,
+      "section_recall_at_5": null,
+      "section_rr": null,
+      "latency_ms": 1004.0,
+      "cost_usd": 0.0012599999999999998,
+      "faithful": null,
+      "correct": 1,
+      "judge_reason": "abstained"
+    },
+    {
+      "id": "c05",
+      "category": "acl",
+      "user": "bob",
+      "question": "What is the merit increase budget for 2026?",
+      "reference": "4% of each team's total base salary; no individual increase above 12% without director approval.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "The merit increase budget for 2026 is 4% of each team's total base salary.",
+      "citations": [
+        "manager-compensation-guidelines:2"
+      ],
+      "retrieved_doc_ids": [
+        "manager-compensation-guidelines",
+        "benefits",
+        "benefits",
+        "expenses-travel",
+        "remote-work"
+      ],
+      "retrieved_sections": [
+        "manager-compensation-guidelines::Annual Review Budget",
+        "benefits::Learning Budget",
+        "benefits::Overview",
+        "expenses-travel::Overview",
+        "remote-work::Overview"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 954.2,
+      "cost_usd": 0.0013059999999999999,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer exactly matches the context and reference regarding the 2026 merit increase budget.",
+      "judge_error": false
+    },
+    {
+      "id": "c06",
+      "category": "acl",
+      "user": "bob",
+      "question": "How much can I give as a spot award?",
+      "reference": "Up to 500 USD per employee per quarter, paid through payroll and taxable.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "Managers may give spot awards of up to 500 USD per employee per quarter to recognise exceptional work.",
+      "citations": [
+        "manager-compensation-guidelines:5"
+      ],
+      "retrieved_doc_ids": [
+        "manager-compensation-guidelines",
+        "code-of-conduct",
+        "benefits",
+        "manager-compensation-guidelines",
+        "manager-compensation-guidelines"
+      ],
+      "retrieved_sections": [
+        "manager-compensation-guidelines::Spot Awards",
+        "code-of-conduct::Gifts and Hospitality",
+        "benefits::Referral Bonus",
+        "manager-compensation-guidelines::Promotions",
+        "manager-compensation-guidelines::Bonuses"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 936.8,
+      "cost_usd": 0.001506,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states the spot award limit as 500 USD per employee per quarter, matching both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "p01",
+      "category": "paraphrase",
+      "user": "alice",
+      "question": "how mny sick dayz do i get",
+      "reference": "Up to 10 days of fully paid sick leave per year.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "Employees receive up to 10 days of fully paid sick leave per calendar year.",
+      "citations": [
+        "leave-policy:3"
+      ],
+      "retrieved_doc_ids": [
+        "leave-policy",
+        "onboarding",
+        "expenses-travel",
+        "remote-work",
+        "leave-policy"
+      ],
+      "retrieved_sections": [
+        "leave-policy::Sick Leave",
+        "onboarding::Before Your First Day",
+        "expenses-travel::Meals and Per Diem",
+        "remote-work::Core Hours",
+        "leave-policy::Unpaid Leave and Sabbaticals"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 873.4,
+      "cost_usd": 0.001594,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states the number of sick days and matches both the context and the reference.",
+      "judge_error": false
+    },
+    {
+      "id": "p02",
+      "category": "paraphrase",
+      "user": "alice",
+      "question": "can i expense booze on a work trip",
+      "reference": "No, except at approved client entertainment events.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "Alcohol is not reimbursed on work trips except at approved client entertainment events.",
+      "citations": [
+        "expenses-travel:5"
+      ],
+      "retrieved_doc_ids": [
+        "expenses-travel",
+        "expenses-travel",
+        "expenses-travel",
+        "expenses-travel",
+        "expenses-travel"
+      ],
+      "retrieved_sections": [
+        "expenses-travel::Meals and Per Diem",
+        "expenses-travel::General Principles",
+        "expenses-travel::Corporate Cards",
+        "expenses-travel::Air Travel",
+        "expenses-travel::Hotels"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 946.9,
+      "cost_usd": 0.0015300000000000001,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately reflects the policy that alcohol is only reimbursed at approved client entertainment events and is otherwise not reimbursed.",
+      "judge_error": false
+    },
+    {
+      "id": "p03",
+      "category": "paraphrase",
+      "user": "alice",
+      "question": "whats the deal with working from spain for a bit",
+      "reference": "Up to 20 working days per year abroad, in blocks of at most 10, requested 4 weeks ahead with manager and People Team approval.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "Employees may work from another country, such as Spain, for up to 20 working days per calendar year, in blocks of no more than 10 consecutive working days. Requests must be submitted at least 4 weeks in advance and require approval from both the manager and the People Team. Working from countries under sanctions is never permitted.",
+      "citations": [
+        "remote-work:3"
+      ],
+      "retrieved_doc_ids": [
+        "remote-work",
+        "benefits",
+        "leave-policy",
+        "leave-policy",
+        "code-of-conduct"
+      ],
+      "retrieved_sections": [
+        "remote-work::Working From Abroad",
+        "benefits::Cycle to Work and Commuting",
+        "leave-policy::Annual Leave",
+        "leave-policy::Unpaid Leave and Sabbaticals",
+        "code-of-conduct::Conflicts of Interest"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1408.0,
+      "cost_usd": 0.002064,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately reflects all key facts from the context and matches the reference on limits, process, and restrictions.",
+      "judge_error": false
+    },
+    {
+      "id": "p04",
+      "category": "paraphrase",
+      "user": "alice",
+      "question": "my password is 10 chars, is that ok?",
+      "reference": "No, passwords must be at least 14 characters.",
+      "should_abstain": false,
+      "abstained": false,
+      "answer": "No, passwords must be at least 14 characters long according to the IT and Security Policy.",
+      "citations": [
+        "it-security:1"
+      ],
+      "retrieved_doc_ids": [
+        "it-security",
+        "code-of-conduct",
+        "it-security",
+        "code-of-conduct",
+        "leave-policy"
+      ],
+      "retrieved_sections": [
+        "it-security::Passwords and Authentication",
+        "code-of-conduct::Our Standards",
+        "it-security::Phishing and Incidents",
+        "code-of-conduct::Reporting Concerns",
+        "leave-policy::Unpaid Leave and Sabbaticals"
+      ],
+      "recall_at_5": 1.0,
+      "section_recall_at_5": 1.0,
+      "section_rr": 1.0,
+      "latency_ms": 1022.3,
+      "cost_usd": 0.001606,
+      "faithful": 1,
+      "correct": 1,
+      "judge_reason": "The answer accurately states the 14 character minimum from the context and matches the reference.",
+      "judge_error": false
+    }
+  ]
+}
