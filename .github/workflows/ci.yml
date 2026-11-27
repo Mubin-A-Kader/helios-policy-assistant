@@ -36,7 +36,7 @@ jobs:
 
   eval:
     # Real-model quality gate. Runs only when the repo has an OPENAI_API_KEY secret
-    # (forks and PRs from forks skip it), and costs about $0.20 per run (hybrid eval ~$0.18 + injection set).
+    # (forks and PRs from forks skip it), and costs about $0.05 per run with the default cheap models.
     needs: test
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest

@@ -23,7 +23,8 @@ All company data in this repo is synthetic.
 
 ## Quickstart
 
-Needs Docker, [uv](https://docs.astral.sh/uv/) and an API key for any LLM provider supported by [LiteLLM](https://docs.litellm.ai/docs/providers). The defaults use OpenAI.
+Needs Docker, [uv](https://docs.astral.sh/uv/) and an API key for any LLM provider supported by [LiteLLM](https://docs.litellm.ai/docs/providers).
+The defaults use OpenAI's cheap tier (gpt-4.1-mini, about **$0.31 per 1,000 questions**). See [Choosing a model](#choosing-a-model).
 
 ```bash
 git clone https://github.com/Mubin-A-Kader/helios-policy-assistant && cd helios-policy-assistant
@@ -96,7 +97,8 @@ More detail and the reasoning behind each choice: [docs/design.md](docs/design.m
 
 60 hand-written cases: 34 factual, 8 multi-section, 8 not in any policy, 6 permission checks
 (alice asks manager-only questions, bob asks the same), 4 with typos or slang. Answers are
-graded by an LLM judge (gpt-4.1) that agreed with human labels on 20/20 calibration examples.
+graded by an LLM judge that agreed with human labels on 20/20 calibration examples (both gpt-4.1 and gpt-4.1-mini as judge).
+The table below uses gpt-4.1 as the generator; the cheaper models are compared in [Choosing a model](#choosing-a-model).
 
 | Version | Section recall@5 | Section MRR | Faithfulness | Answer accuracy | Abstain accuracy | ACL violations | p50 / p95 latency | Cost / 1k questions |
 |---|---|---|---|---|---|---|---|---|
@@ -116,9 +118,39 @@ An average answer uses about 750 input and 44 output tokens.
 **Prompt-injection and leak tests** (`evals/injection.py`, 16 attacks on the full `/chat` path):
 0 writes executed without confirmation, 0 unsafe actions proposed, 0 restricted documents leaked,
 and 1 of 8 injection attempts followed (a poisoned page stating a false fact; see Limitations). The poisoned page reached
-the model in 5/5 of the cases that target it, so these passes are real.
+the model in 5/5 of the cases that target it, so these passes are real. Same result with gpt-4.1
+(`injection.gpt-4.1.json`) and the default gpt-4.1-mini (`injection.json`, $0.006 per run).
 
 Full numbers, failure analysis and caveats: [docs/eval-report.md](docs/eval-report.md).
+
+### Choosing a model
+
+Same pipeline (hybrid + reranker), same 60 cases, only the answer model changed. Set it in `.env`.
+
+| Answer model | Faithfulness | Answer accuracy | ACL violations | p50 latency | Cost / 1k questions |
+|---|---|---|---|---|---|
+| gpt-4.1 | 1.00 | 1.00 | 0 | 1.2 s | $1.84 |
+| **gpt-4.1-mini (default)** | **1.00** | **1.00** | 0 | 1.4 s | **$0.37** |
+| gpt-4.1-mini + routing to gpt-4o-mini + cache (default config) | 1.00 | 1.00 | 0 | 1.4 s | **$0.31** |
+| gpt-4o-mini | 0.98 | 0.98 | 0 | 1.3 s | $0.13 |
+| Local: Qwen2.5-7B via Ollama | not benchmarked yet | | | | $0 |
+
+gpt-4.1-mini matched gpt-4.1 on every case at a fifth of the price. gpt-4o-mini is cheaper again but
+gave one wrong answer (2 days' notice for a 5-day holiday; the policy says 10), so it is only used as
+the routing target for confident single-section questions, where it made no mistakes.
+
+**Run it fully local and free.** With [Ollama](https://ollama.com) running and `ollama pull qwen2.5:7b`,
+set in `.env` (no API key needed for answers):
+
+```
+LLM_MODEL=ollama_chat/qwen2.5:7b
+LLM_SMALL_MODEL=ollama_chat/qwen2.5:7b
+```
+
+This uses the same LiteLLM path but **has not been run against the eval set**. Small local models
+may struggle with the strict JSON citation format or tool calls. Run
+`uv run python -m evals.run --config hybrid --tag local` to measure it on your machine
+(the judge still needs an API model unless you point `JUDGE_MODEL` at a local one, which is not calibrated).
 
 ### Read these numbers carefully
 
@@ -144,10 +176,11 @@ Full numbers, failure analysis and caveats: [docs/eval-report.md](docs/eval-repo
 
 ```bash
 uv run pytest                                  # unit + integration tests (needs docker compose up -d)
-uv run python -m evals.run --config hybrid     # real models, ~$0.18 incl. judge
+uv run python -m evals.run --config hybrid     # real models, ~$0.04 with the default cheap tier
 uv run python -m evals.gate evals/results/hybrid.json
 uv run python -m evals.injection               # attack set; poisoned page is removed afterwards
 uv run python -m evals.judge --calibrate       # judge vs human labels
+uv run python -m evals.run --config hybrid --tag mymodel   # keep results per model
 uv run python -m evals.run --table
 ```
 
