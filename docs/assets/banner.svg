@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-label="Helios Policy Assistant: answers employees can trust, from documents they are allowed to see">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1320"/>
+      <stop offset="1" stop-color="#14213a"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffcf6b"/>
+      <stop offset="0.6" stop-color="#f5a524"/>
+      <stop offset="1" stop-color="#f5a524" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="300" fill="url(#bg)"/>
+  <!-- sun with rays: retrieval reaching out, but only through permitted paths -->
+  <g transform="translate(1075 150)">
+    <circle r="120" fill="url(#sun)" opacity="0.35"/>
+    <circle r="46" fill="#f5a524"/>
+    <g stroke="#f5a524" stroke-width="3" stroke-linecap="round">
+      <line x1="0" y1="-70" x2="0" y2="-100"/>
+      <line x1="49" y1="-49" x2="71" y2="-71"/>
+      <line x1="70" y1="0" x2="100" y2="0"/>
+      <line x1="49" y1="49" x2="71" y2="71"/>
+      <line x1="0" y1="70" x2="0" y2="100"/>
+      <line x1="-49" y1="49" x2="-71" y2="71" opacity="0.25" stroke-dasharray="4 6"/>
+      <line x1="-70" y1="0" x2="-100" y2="0" opacity="0.25" stroke-dasharray="4 6"/>
+      <line x1="-49" y1="-49" x2="-71" y2="-71"/>
+    </g>
+  </g>
+  <!-- document stack, one locked -->
+  <g transform="translate(830 92)" fill="none" stroke="#7d8fb3" stroke-width="2">
+    <rect x="0" y="16" width="70" height="92" rx="6" fill="#1b2a47"/>
+    <rect x="14" y="8" width="70" height="92" rx="6" fill="#1e3050"/>
+    <rect x="28" y="0" width="70" height="92" rx="6" fill="#22365a"/>
+    <line x1="40" y1="22" x2="86" y2="22"/><line x1="40" y1="36" x2="86" y2="36"/><line x1="40" y1="50" x2="74" y2="50"/>
+    <g transform="translate(58 62)" stroke="#f5a524">
+      <rect x="0" y="10" width="22" height="16" rx="3" fill="#0b1320"/>
+      <path d="M4 10 v-4 a7 7 0 0 1 14 0 v4"/>
+    </g>
+  </g>
+  <text x="64" y="128" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="50" font-weight="700" fill="#f3f6fb">Helios Policy Assistant</text>
+  <text x="66" y="178" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="21" fill="#b8c4dc">Answers employees can trust, from documents they're allowed to see.</text>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#f5a524">
+    <text x="66" y="236">cited answers</text>
+    <text x="206" y="236" fill="#4a5a7a">·</text>
+    <text x="224" y="236">ACL in SQL</text>
+    <text x="334" y="236" fill="#4a5a7a">·</text>
+    <text x="352" y="236">confirm before acting</text>
+    <text x="568" y="236" fill="#4a5a7a">·</text>
+    <text x="586" y="236">measured</text>
+  </g>
+</svg>
