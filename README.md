@@ -18,6 +18,12 @@ This README covers how that was approached, what broke along the way, and what t
 
 All company data is synthetic.
 
+<p align="center">
+  <img src="docs/assets/demo.gif" alt="Demo: an employee asks for the L5 salary midpoint and gets no answer; a manager asks the same and gets 185,000 USD with a source; another employee books leave and confirms it; the dashboard shows cost, latency and per-model usage" width="100%">
+</p>
+<p align="center"><sub>Same question, two users: the employee gets "not found", the manager gets the cited figure. Then a leave request
+that waits for Confirm, and the request traces on the dashboard. Real run, default models.</sub></p>
+
 ---
 
 ## The problem
